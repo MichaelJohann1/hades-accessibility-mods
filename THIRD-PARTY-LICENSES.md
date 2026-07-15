@@ -68,7 +68,38 @@ SOFTWARE.
 
 ## Tolk
 
-Screen Reader Abstraction Library (runtime dependency, not included in source)
+Screen reader abstraction library. Shipped as a binary DLL (`Tolk.dll`) with releases and loaded at runtime by the accessibility layer. Not included in source form.
 
-- **Source**: https://github.com/ndarilek/tolk
-- Distributed as a binary DLL alongside releases
+- **License**: GNU Lesser General Public License, version 3.0 (LGPL-3.0)
+- **Copyright**: (C) 2014-2016 Davy Kager
+- **Source**: https://github.com/dkager/tolk
+- **Full license text**: https://www.gnu.org/licenses/lgpl-3.0.txt (the LGPL-3.0 incorporates the GNU GPL-3.0: https://www.gnu.org/licenses/gpl-3.0.txt)
+
+Tolk is free software: you may redistribute it and/or modify it under the terms of
+the GNU Lesser General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version. It is
+distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU LGPL for more details.
+
+## NVDA Controller Client
+
+Client library for the NVDA screen reader, part of NonVisual Desktop Access (NVDA).
+Shipped as a binary DLL (`nvdaControllerClient64.dll`) with releases and loaded at
+runtime (by Tolk) to send speech to NVDA. Not included in source form.
+
+- **License**: GNU General Public License, version 2 (GPL-2.0)
+- **Copyright**: (C) NV Access Limited and contributors
+- **Source**: https://github.com/nvaccess/nvda
+- **Full license text**: https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+
+This library is free software: you may redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software Foundation.
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY. See
+the GNU GPL for more details.
+
+---
+
+The accessibility layer itself is licensed under the GNU General Public License v3.0
+(see `LICENSE.txt`). Complete corresponding source is available at
+https://github.com/MichaelJohann1/hades-accessibility-mods.

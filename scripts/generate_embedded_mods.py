@@ -73,6 +73,7 @@ REGULAR_MODS = [
     ("AccessibleBroker",       "AccessibleBroker",          "AccessibleBroker.lua"),
     ("AccessibleCodex",        "AccessibleCodex",           "AccessibleCodex.lua"),
     ("AccessibleContractor",   "AccessibleContractor",      "AccessibleContractor.lua"),
+    ("AccessibleFountainBeacon","AccessibleFountainBeacon", "AccessibleFountainBeacon.lua"),
     ("AccessibleGameStats",    "AccessibleGameStats",       "AccessibleGameStats.lua"),
     ("AccessibleKeepsakes",    "AccessibleKeepsakes",       "AccessibleKeepsakes.lua"),
     ("AccessibleMirror",       "AccessibleMirror",          "AccessibleMirror.lua"),

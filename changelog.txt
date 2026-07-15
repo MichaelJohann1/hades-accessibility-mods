@@ -1,5 +1,8 @@
 Hades accessibility mods changelog
 
+*Version 36.1: Released 07/14/2026
+Added an audio beacon for the poison-cure fountains in the Temple of Styx. Each fountain repeats a positional sound from its own location, so you can hear which direction it is in and walk toward it to cure the poison.
+
 *Version 36: Released 06/23/2026
 Companion keepsakes: the upgrade buttons (the row below the companions in the Keepsake Display Case) now read out, announcing the Ambrosia cost, the level it upgrades to, and whether you cannot afford it or need to equip the companion first.
 Companion descriptions now report each companion's actual current stats; the four damage-dealing companions (Battie, Mort, Shady, Antos) show their damage scaling up with each level, instead of a fixed description.
