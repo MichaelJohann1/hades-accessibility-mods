@@ -4,7 +4,7 @@ Author: Accessibility Layer
 Version: 9
 
 Speaks on-screen notifications that aren't handled by other accessibility mods:
-- Subtitle reading (toggled by backslash key, off by default; speaks "Speaker: text")
+- Subtitle reading (follows the game's own Subtitles setting; speaks "Speaker: text")
 - Dialog choices (NPC benefit selections: Sisyphus, Eurydice, Patroclus)
 - Room/location names (biome transitions + special rooms only)
 - Health: says current health number on every hit (e.g. "49 health")
@@ -25,9 +25,10 @@ Speaks on-screen notifications that aren't handled by other accessibility mods:
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
 
--- Subtitle toggle (off by default, toggled by backslash key in C++)
-if _SubtitleReadingEnabled == nil then
-    _SubtitleReadingEnabled = false
+-- Voiced lines are spoken only while the game's own Subtitles setting is on.
+-- Read each time, so changing the setting takes effect on the next line.
+local function SubtitlesOn()
+    return GetConfigOptionValue ~= nil and GetConfigOptionValue({ Name = "Subtitles" }) and true or false
 end
 
 -- Strip Hades text formatting tags for clean screen reader output
@@ -337,7 +338,8 @@ end
 -- 1) Dialog / Subtitle Reading + Dialog Choices
 --------------------------------------------------------------
 -- DisplayTextLine handles:
---   a) Subtitle reading (when _SubtitleReadingEnabled, toggled by backslash key)
+--   a) Subtitle reading (voiced lines only while the game's Subtitles setting is
+--      on; a line with no recorded voice is always read, since nothing else says it)
 --   b) Dialog choices (NPC benefit selections: Sisyphus, Eurydice, Patroclus)
 -- C++ Wrap_DisplayTextLine is a pass-through; this Lua wrapper handles all speech.
 -- IMPORTANT: baseFunc BLOCKS until the player advances or selects a choice.
@@ -355,8 +357,8 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
         return baseFunc(screen, source, line, parentLine)
     end
 
-    -- Subtitle reading (toggled by backslash key, off by default)
-    if _SubtitleReadingEnabled and line and line.Text and not line.Choices then
+    local voiced = line and line.Cue and line.Cue ~= ""
+    if line and line.Text and not line.Choices and (not voiced or SubtitlesOn()) then
         local ok, err = pcall(function()
             local displayText = ""
 
@@ -410,7 +412,7 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
         end
     end
 
-    -- Dialog choices (NPC benefit selections — always active regardless of subtitle toggle)
+    -- Dialog choices (NPC benefit selections — always active regardless of the Subtitles setting)
     if line and line.Choices then
         local choiceTexts = {}
         local eligibleChoices = {}
@@ -486,7 +488,7 @@ end)
 -- Catches voice lines NOT displayed via DisplayTextLine:
 --   - End-of-conversation remarks (EndCue, EndVoiceLines, EndGlobalVoiceLines)
 --   - Ambient barks, quips, and other standalone voice cues
--- Gated behind _SubtitleReadingEnabled (same toggle as DisplayTextLine subtitles).
+-- Spoken only while the game's Subtitles setting is on, like DisplayTextLine.
 -- Only speaks lines whose Cue resolves to actual display text via GetDisplayName.
 --------------------------------------------------------------
 
@@ -561,7 +563,7 @@ local _lastSubtitleCue = ""
 local _lastSubtitleTime = 0
 
 ModUtil.WrapBaseFunction("PlayVoiceLine", function(baseFunc, line, prevLine, parentLine, source, args)
-    if _SubtitleReadingEnabled and line and line.Cue and line.Cue ~= "" then
+    if line and line.Cue and line.Cue ~= "" and SubtitlesOn() then
         local ok, err = pcall(function()
             -- Extract dialogue ID from cue path
             local dialogueId = line.Cue:gsub("^/VO/", "")

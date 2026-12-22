@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <cstdarg>
 #include <cstdio>
+#include <share.h>
 #include <mutex>
 
 static FILE*       s_logFile  = nullptr;
@@ -74,7 +75,9 @@ void Init()
         L"%slogs\\hades_accessibility_%04d-%02d-%02d_%02d-%02d-%02d.log",
         exeDir, st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
 
-    _wfopen_s(&s_logFile, logPath, L"w");
+    // Open with _SH_DENYWR so other processes can READ the log live while the
+    // game holds it open for writing (needed to tail logs during in-game tests).
+    s_logFile = _wfsopen(logPath, L"w", _SH_DENYWR);
 }
 
 void Shutdown()

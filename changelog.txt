@@ -1,5 +1,22 @@
 Hades accessibility mods changelog
 
+*Version 36.2: Released 12/22/2026
+Subtitle reading now follows the game's own Subtitles setting. Voice lines are spoken when Subtitles is on in the game's Settings menu and silent when it is off. Lines with no recorded voice and dialogue choices are always read.
+Removed the subtitle toggle key (backslash, and R3 on a controller), since the game's setting now does this. Shift+Backslash and L3 still change the damage feedback mode.
+The languages and subtitles folders are no longer needed. Translations are now built into the mod, and voice line text is read from the game's own subtitle files. If you have these folders from an older version, you can delete them from the game's x64 folder.
+Fixed translations that were missing from the last release, including Mirror of Night and Pact of Punishment descriptions, music track names and companion upgrade text. Players using other languages heard these in English.
+The game's own menus now read their title when they open, and read again when you return to them from a popup or submenu.
+Popups, announcements, patch notes and the credits are now read in full.
+Save slots now read everything shown on them, such as your location, escape attempts and when you last played. The Clear Save Slot and Hell Mode buttons say which slot they belong to.
+The Controls menu now reads mouse buttons, controller buttons and keys the game draws as pictures, such as Space, and reads the new key after you change one.
+The current resolution, language and save slot are announced as "selected".
+Menu labels are now read in the game's language, including languages with non-Latin letters.
+Toggles in the game's Settings, Display and Controls menus now announce whether they are on or off when you reach them, and again when you change them. For example: "Subtitles, toggle, on".
+Sliders now announce their value as a percentage. While you move a slider it stays quiet, then speaks the final value once you stop.
+The Pause, Settings, Display, Controls and Save File Select menus now read the game's help text after an item's name. For example, Subtitles is followed by "Display text captions during speech." On the pause menu, Quit and Give Up read your save status.
+On the Save File Select screen, Hell Mode announces whether it is on or off for the selected save slot.
+Removed the link to the external menu guide from the readme, since the menus now read this information themselves.
+
 *Version 36.1: Released 07/14/2026
 Added an audio beacon for the poison-cure fountains in the Temple of Styx. Each fountain repeats a positional sound from its own location, so you can hear which direction it is in and walk toward it to cure the poison.
 

@@ -1,4 +1,6 @@
 #include "debug.h"
+#include "embedded_languages.h"
+#include "subtitle_files.h"
 #include "logger.h"
 #include "lua_bindings.h"
 #include "path_resolver.h"
@@ -140,92 +142,6 @@ static const wchar_t* GetUIString(lua_State* L, const char* key, const wchar_t* 
     int len = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, s_uiStringBuf, 512);
     if (len <= 0) return fallback;
     return s_uiStringBuf;
-}
-
-// Subtitle toggle: backslash key (\) on keyboard, or R3 (right stick click) on
-// controller, toggles the _SubtitleReadingEnabled Lua global.
-// State persisted to subtitle_on.flag file next to the DLL.
-static bool s_subtitleKeyWasDown = false;
-static bool s_subtitleR3WasDown = false;
-
-static std::wstring GetSubtitleFlagPath()
-{
-    return PathResolver::GetInjectedDllDir() + L"\\subtitle_on.flag";
-}
-
-static bool IsSubtitleFlagSet()
-{
-    DWORD attrs = GetFileAttributesW(GetSubtitleFlagPath().c_str());
-    return (attrs != INVALID_FILE_ATTRIBUTES);
-}
-
-static void SaveSubtitleFlag(bool enabled)
-{
-    std::wstring path = GetSubtitleFlagPath();
-    if (enabled) {
-        // Create empty flag file
-        HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
-    } else {
-        // Delete flag file
-        DeleteFileW(path.c_str());
-    }
-}
-
-void CheckSubtitleToggle(lua_State* L)
-{
-    bool shiftDown = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
-    bool keyDown = (GetAsyncKeyState(VK_OEM_5) & 0x8000) != 0 && !shiftDown;  // backslash without shift
-    bool r3Down = (XInputProxy::GetButtons() & 0x0080) != 0;  // R3 (right stick click) = XINPUT_GAMEPAD_RIGHT_THUMB
-    if ((keyDown && !s_subtitleKeyWasDown) || (r3Down && !s_subtitleR3WasDown)) {
-        int savedTop = lua.gettop(L);
-        __try {
-            // Read current state
-            lua.getglobal(L, "_SubtitleReadingEnabled");
-            int currentType = lua.type(L, -1);
-            bool currentVal = false;
-            if (currentType == LUA_TBOOLEAN) {
-                currentVal = lua.toboolean(L, -1) != 0;
-            }
-            lua_pop(L, 1);
-
-            // Toggle
-            bool newVal = !currentVal;
-            lua.pushboolean(L, newVal ? 1 : 0);
-            lua.setglobal(L, "_SubtitleReadingEnabled");
-
-            // Persist to disk
-            SaveSubtitleFlag(newVal);
-
-            // Speak confirmation via Tolk (localized from UIStrings)
-            const wchar_t* msg = newVal
-                ? GetUIString(L, "SubtitlesOn", L"Subtitles on")
-                : GetUIString(L, "SubtitlesOff", L"Subtitles off");
-            TolkLoader::Output(msg, true);
-            Log::Info("[SUBTITLE] Toggle: %s", newVal ? "on" : "off");
-        } __except(EXCEPTION_EXECUTE_HANDLER) {
-            Log::Warn("[SUBTITLE] Toggle crashed: 0x%08X", GetExceptionCode());
-            lua.settop(L, savedTop);
-        }
-    }
-    s_subtitleKeyWasDown = keyDown;
-    s_subtitleR3WasDown = r3Down;
-}
-
-void LoadSubtitleState(lua_State* L)
-{
-    bool enabled = IsSubtitleFlagSet();
-    int savedTop = lua.gettop(L);
-    __try {
-        lua.pushboolean(L, enabled ? 1 : 0);
-        lua.setglobal(L, "_SubtitleReadingEnabled");
-        if (enabled) {
-            Log::Info("[SUBTITLE] Restored saved state: on");
-        }
-    } __except(EXCEPTION_EXECUTE_HANDLER) {
-        Log::Warn("[SUBTITLE] LoadSubtitleState crashed: 0x%08X", GetExceptionCode());
-        lua.settop(L, savedTop);
-    }
 }
 
 // Damage feedback toggle: Shift+\ (pipe |) on keyboard, L3 on controller.
@@ -507,7 +423,7 @@ static bool TryLoadLanguageChunk(lua_State* L, const char* buf, size_t size, con
             return false;
         }
 
-        Log::Info("[LANGUAGE] Loaded language file: %s.lua", langCode);
+        Log::Info("[LANGUAGE] Loaded translation: %s", langCode);
         return true;
     } __except(EXCEPTION_EXECUTE_HANDLER) {
         Log::Warn("[LANGUAGE] LoadLanguageFile crashed: 0x%08X", GetExceptionCode());
@@ -518,38 +434,20 @@ static bool TryLoadLanguageChunk(lua_State* L, const char* buf, size_t size, con
 
 bool LoadLanguageFile(lua_State* L, const char* langCode)
 {
-    if (!langCode || strcmp(langCode, "en") == 0) return true;  // English is embedded, no file needed
+    if (!langCode || strcmp(langCode, "en") == 0) return true;  // the mods' own strings are English
 
-    // Build path: <dll_dir>/languages/<langCode>.lua (file I/O with C++ objects outside __try)
-    std::wstring dir = PathResolver::GetInjectedDllDir() + L"\\languages\\";
-    std::wstring path = dir;
-    for (const char* p = langCode; *p; ++p) path += static_cast<wchar_t>(*p);
-    path += L".lua";
-
-    // Read file into memory
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file.is_open()) {
-        Log::Warn("[LANGUAGE] Language file not found: languages/%s.lua", langCode);
+    std::string source;
+    if (!EmbeddedLanguages::Get(langCode, source)) {
+        Log::Warn("[LANGUAGE] No translation built in for %s", langCode);
         return false;
     }
-
-    auto size = static_cast<size_t>(file.tellg());
-    if (size == 0 || size > 4 * 1024 * 1024) {  // Max 4MB
-        Log::Warn("[LANGUAGE] Language file invalid size: %zu", size);
-        return false;
-    }
-
-    file.seekg(0);
-    std::vector<char> buffer(size);
-    file.read(buffer.data(), size);
-    file.close();
 
     // Build chunk name (C++ string, outside __try)
     char chunkName[64];
     snprintf(chunkName, sizeof(chunkName), "@lang/%s.lua", langCode);
 
     // Call SEH-protected inner function (no C++ objects)
-    return TryLoadLanguageChunk(L, buffer.data(), size, chunkName, langCode);
+    return TryLoadLanguageChunk(L, source.data(), source.size(), chunkName, langCode);
 }
 
 void BackupEnglishTables(lua_State* L)
@@ -592,7 +490,7 @@ static void TryLoadLanguageStateInner(lua_State* L, const char* code)
                 s_currentLangIndex = 0;
                 lua.pushstring(L, "en");
                 lua.setglobal(L, "_CurrentLanguage");
-                Log::Info("[LANGUAGE] Language file missing, defaulting to English");
+                Log::Info("[LANGUAGE] No translation, defaulting to English");
             }
         }
     } __except(EXCEPTION_EXECUTE_HANDLER) {
@@ -663,42 +561,21 @@ void LoadSubtitleData(lua_State* L)
 {
     const char* code = s_supportedLanguages[s_currentLangIndex].code;
 
-    // Build path: <dll_dir>/subtitles/<code>.lua (C++ objects outside __try)
-    std::wstring dir = PathResolver::GetInjectedDllDir() + L"\\subtitles\\";
-    std::wstring path = dir;
-    for (const char* p = code; *p; ++p) path += static_cast<wchar_t>(*p);
-    path += L".lua";
-
-    // Read file into memory
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file.is_open()) {
-        // Try English fallback if preferred language not found
-        if (strcmp(code, "en") != 0) {
-            std::wstring enPath = dir + L"en.lua";
-            file.open(enPath, std::ios::binary | std::ios::ate);
-            if (!file.is_open()) {
-                Log::Info("[SUBTITLE] No subtitle files found in subtitles/ folder");
-                return;
-            }
-            Log::Info("[SUBTITLE] Using English subtitle fallback (no %s.lua)", code);
-        } else {
-            Log::Info("[SUBTITLE] No subtitle files found in subtitles/ folder");
+    // Kept between calls: the game resets Lua often, and the files never change.
+    static std::string s_lua, s_loadedCode;
+    if (s_lua.empty() || s_loadedCode != code) {
+        const std::wstring root = PathResolver::GetGameRootDir() + L"\\Content\\Subtitles\\";
+        int count = 0;
+        s_loadedCode = code;
+        s_lua = SubtitleFiles::BuildLua(root + std::wstring(code, code + strlen(code)), &count);
+        if (s_lua.empty()) s_lua = SubtitleFiles::BuildLua(root + L"en", &count);
+        if (s_lua.empty()) {
+            Log::Warn("[SUBTITLE] No subtitle files in %ls", root.c_str());
             return;
         }
+        Log::Info("[SUBTITLE] Read %d lines from the game's subtitle files", count);
     }
-
-    auto size = static_cast<size_t>(file.tellg());
-    if (size == 0 || size > 8 * 1024 * 1024) {  // Max 8MB (subtitle files can be ~1MB)
-        Log::Warn("[SUBTITLE] Subtitle file invalid size: %zu", size);
-        return;
-    }
-
-    file.seekg(0);
-    std::vector<char> buffer(size);
-    file.read(buffer.data(), size);
-    file.close();
-
-    TryLoadSubtitleChunk(L, buffer.data(), size, code);
+    TryLoadSubtitleChunk(L, s_lua.data(), s_lua.size(), code);
 }
 
 // Keyboard input source detection for TraitTray accessibility.

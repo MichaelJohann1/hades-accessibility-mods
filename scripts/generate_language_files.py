@@ -75,6 +75,7 @@ HYBRID_TABLES = {
     "ChoiceDisplayNames":   ("AccessibleNotifications/AccessibleNotifications.lua", "DisplayName"),
     "AspectDisplayNames":   ("AccessibleTraitTray/AccessibleTraitTray.lua", "DisplayName"),
     "TrackDisplayNames":    ("AccessibleMusicPlayer/AccessibleMusicPlayer.lua", "DisplayName"),
+    "CuePrefixToSpeaker":   ("AccessibleNotifications/AccessibleNotifications.lua", "DisplayName"),
     "MusicTrackDisplayNames": ("AccessibleContractor/AccessibleContractor.lua", "DisplayName"),
 }
 
@@ -87,7 +88,6 @@ MANUAL_ONLY_TABLES = {
     "MirrorFlavorText":("AccessibleMirror/AccessibleMirror.lua",),
     "PactFlavorText":  ("AccessibleMirror/AccessibleMirror.lua",),
     "ObjectiveDescriptions": ("AccessibleNotifications/AccessibleNotifications.lua",),
-    "CuePrefixToSpeaker": ("AccessibleNotifications/AccessibleNotifications.lua",),
 }
 
 
@@ -917,7 +917,7 @@ def main():
     print("Next steps:")
     print("  1. Create ui_translations/{lang}.json files for manual translations")
     print("  2. Re-run this script to include manual translations")
-    print("  3. Deploy languages/ folder to game's x64/ directory")
+    print("  3. Run generate_embedded_mods.py and rebuild to put the translations in the DLL")
 
 
 if __name__ == "__main__":

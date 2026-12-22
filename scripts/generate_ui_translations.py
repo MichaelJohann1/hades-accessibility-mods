@@ -411,16 +411,6 @@ def _ui():
             "pl": "procent odporności na obrażenia", "ja": "パーセントのダメージ耐性",
             "ko": "퍼센트 피해 저항", "zh-CN": "百分比伤害抗性",
         },
-        "SubtitlesOn": {
-            "fr": "Sous-titres activés", "de": "Untertitel ein", "es": "Subtítulos activados",
-            "it": "Sottotitoli attivati", "pt-BR": "Legendas ativadas", "ru": "Субтитры включены",
-            "pl": "Napisy włączone", "ja": "字幕オン", "ko": "자막 켜짐", "zh-CN": "字幕已开启",
-        },
-        "SubtitlesOff": {
-            "fr": "Sous-titres désactivés", "de": "Untertitel aus", "es": "Subtítulos desactivados",
-            "it": "Sottotitoli disattivati", "pt-BR": "Legendas desativadas", "ru": "Субтитры выключены",
-            "pl": "Napisy wyłączone", "ja": "字幕オフ", "ko": "자막 꺼짐", "zh-CN": "字幕已关闭",
-        },
         "Gained": {
             "fr": "Obtenu", "de": "Erhalten", "es": "Obtenido",
             "it": "Ottenuto", "pt-BR": "Ganhou", "ru": "Получено",
@@ -3147,6 +3137,58 @@ def _keepsake_gift_names():
 # ============================================================
 # Main: Generate JSON files
 # ============================================================
+def _cue_prefix_to_speaker():
+    """CuePrefixToSpeaker — voice cue prefix to speaker name translations.
+    Reuses the same NPC name translations as NPCDisplayNames."""
+    _npc = {
+        "Zagreus": {"ru": "Загрей", "ja": "ザグレウス", "ko": "자그레우스", "zh-CN": "扎格列欧斯"},
+        "Hades": {"ru": "Аид", "ja": "ハデス", "ko": "하데스", "zh-CN": "哈迪斯"},
+        "Cerberus": {"ru": "Цербер", "ja": "ケルベロス", "ko": "케르베로스", "zh-CN": "刻耳柏洛斯"},
+        "Achilles": {"ru": "Ахиллес", "ja": "アキレウス", "ko": "아킬레우스", "zh-CN": "阿喀琉斯"},
+        "Nyx": {"ru": "Никта", "ja": "ニュクス", "ko": "닉스", "zh-CN": "倪克斯"},
+        "Thanatos": {"ru": "Танатос", "ja": "タナトス", "ko": "타나토스", "zh-CN": "塔纳托斯"},
+        "Charon": {"fr": "Charon", "ru": "Харон", "ja": "カロン", "ko": "카론", "zh-CN": "卡戎"},
+        "Hypnos": {"ru": "Гипнос", "ja": "ヒュプノス", "ko": "히프노스", "zh-CN": "许普诺斯"},
+        "Megaera": {"ru": "Мегера", "ja": "メガイラ", "ko": "메가이라", "zh-CN": "墨盖拉"},
+        "Orpheus": {"fr": "Orphée", "ru": "Орфей", "ja": "オルフェウス", "ko": "오르페우스", "zh-CN": "俄耳甫斯"},
+        "Dusa": {"ru": "Дуса", "ja": "デューサ", "ko": "두사", "zh-CN": "杜莎"},
+        "Skelly": {"ru": "Скелли", "ja": "スケリー", "ko": "스켈리", "zh-CN": "骷髅"},
+        "Sisyphus": {"fr": "Sisyphe", "es": "Sísifo", "it": "Sisifo", "pt-BR": "Sísifo", "ru": "Сизиф", "pl": "Syzyf", "ja": "シーシュポス", "ko": "시시포스", "zh-CN": "西西弗斯"},
+        "Eurydice": {"fr": "Eurydice", "es": "Eurídice", "it": "Euridice", "ru": "Эвридика", "pl": "Eurydyka", "ja": "エウリュディケー", "ko": "에우리디케", "zh-CN": "欧律狄刻"},
+        "Patroclus": {"fr": "Patrocle", "es": "Patroclo", "it": "Patroclo", "pt-BR": "Pátroclo", "ru": "Патрокл", "pl": "Patroklos", "ja": "パトロクロス", "ko": "파트로클로스", "zh-CN": "帕特洛克罗斯"},
+        "Bouldy": {"ru": "Камень", "ja": "ボルディ", "ko": "볼디", "zh-CN": "石头"},
+        "Persephone": {"fr": "Perséphone", "es": "Perséfone", "it": "Persefone", "ru": "Персефона", "pl": "Persefona", "ja": "ペルセポネー", "ko": "페르세포네", "zh-CN": "珀耳塞福涅"},
+        "Alecto": {"fr": "Alecto", "ru": "Алекто", "ja": "アレクトー", "ko": "알렉토", "zh-CN": "阿勒克托"},
+        "Tisiphone": {"fr": "Tisiphone", "ru": "Тисифона", "ja": "ティーシポネー", "ko": "티시포네", "zh-CN": "提西福涅"},
+        "Theseus": {"fr": "Thésée", "es": "Teseo", "it": "Teseo", "pt-BR": "Teseu", "ru": "Тесей", "pl": "Tezeusz", "ja": "テーセウス", "ko": "테세우스", "zh-CN": "忒修斯"},
+        "Asterius": {"ru": "Астериос", "ja": "アステリオス", "ko": "아스테리오스", "zh-CN": "阿斯忒里俄斯"},
+        "Chaos": {"ru": "Хаос", "ja": "カオス", "ko": "카오스", "zh-CN": "混沌"},
+        "Narrator": {"fr": "Narrateur", "de": "Erzähler", "es": "Narrador", "it": "Narratore", "pt-BR": "Narrador", "ru": "Рассказчик", "pl": "Narrator", "ja": "ナレーター", "ko": "내레이터", "zh-CN": "旁白"},
+    }
+    # Map each cue prefix key to its English display name
+    prefix_to_name = {
+        "ZagreusField": "Zagreus", "ZagreusHome": "Zagreus", "Zagreus": "Zagreus",
+        "Hades": "Hades", "Cerberus": "Cerberus", "Achilles": "Achilles",
+        "Nyx": "Nyx", "Thanatos": "Thanatos", "Charon": "Charon",
+        "Hypnos": "Hypnos", "Megaera": "Megaera", "Orpheus": "Orpheus",
+        "Dusa": "Dusa", "Skelly": "Skelly",
+        "Sisyphus": "Sisyphus", "Eurydice": "Eurydice", "Patroclus": "Patroclus",
+        "Bouldy": "Bouldy", "Persephone": "Persephone",
+        "Alecto": "Alecto", "Tisiphone": "Tisiphone",
+        "Theseus": "Theseus", "Asterius": "Asterius",
+        "Zeus": "Zeus", "Poseidon": "Poseidon", "Athena": "Athena",
+        "Ares": "Ares", "Aphrodite": "Aphrodite", "Artemis": "Artemis",
+        "Dionysus": "Dionysus", "Hermes": "Hermes", "Demeter": "Demeter",
+        "Chaos": "Chaos",
+        "Storyteller": "Narrator",
+    }
+    t = {}
+    for key, name in prefix_to_name.items():
+        if name in _npc:
+            t[key] = _npc[name]
+    return t
+
+
 def _metaupgrade_descriptions():
     """MetaUpgradeDescriptions — AI-translated Mirror of Night / Pact of Punishment
     talent description templates (validated to preserve %d / %% placeholders).
@@ -3196,6 +3238,7 @@ def main():
         "GodBoonDescriptions": _god_boon_descriptions(),
         "ContractorItemNames": _contractor_item_names(),
         "MetaUpgradeDescriptions": _metaupgrade_descriptions(),
+        "CuePrefixToSpeaker": _cue_prefix_to_speaker(),
     }
 
     langs = ["de", "es", "fr", "it", "ja", "ko", "pl", "pt-BR", "ru", "zh-CN"]

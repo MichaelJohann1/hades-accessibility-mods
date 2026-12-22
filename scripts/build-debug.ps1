@@ -2,7 +2,7 @@
 # Self-contained: if chaos.dat is missing it creates one here, then builds with
 # ENABLE_DEBUG_KEYS. Debug keys turn on simply when chaos.dat sits next to the DLL
 # (no hash check) — delete chaos.dat to turn them off.
-# Output: x64\Release\xinput1_4.dll + src\cpp\chaos.dat — deploy BOTH together.
+# Output: src\cpp\x64\Release\xinput1_4.dll + src\cpp\chaos.dat — deploy BOTH together.
 $datPath = Join-Path $PSScriptRoot "..\src\cpp\chaos.dat"
 
 if (-not (Test-Path $datPath)) {
@@ -16,5 +16,5 @@ msbuild "$PSScriptRoot\..\src\cpp\hades.vcxproj" /p:Configuration=Release /p:Pla
 
 Write-Host ""
 Write-Host "Debug build complete. Deploy BOTH to the game's x64\ folder (matched pair):" -ForegroundColor Yellow
-Write-Host "  - x64\Release\xinput1_4.dll"
+Write-Host "  - src\cpp\x64\Release\xinput1_4.dll"
 Write-Host "  - src\cpp\chaos.dat"

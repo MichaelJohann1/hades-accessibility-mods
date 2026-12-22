@@ -424,8 +424,6 @@ DWORD WINAPI WorkerThread(LPVOID)
             }
             // DEBUG: Check F1-F12 / number keys for spawning test items (runs on game thread)
             Debug::CheckDebugKeys(L);
-            // Subtitle toggle: backslash key (always active, not gated by chaos.dat)
-            Debug::CheckSubtitleToggle(L);
             // Damage feedback toggle: Shift+\ (pipe) or L3 (always active)
             Debug::CheckDamageFeedbackToggle(L);
             // Language auto-detection handled by LoadLanguageState at startup (no manual toggle)
@@ -459,16 +457,13 @@ DWORD WINAPI WorkerThread(LPVOID)
             int loaded = EmbeddedMods::LoadAll(L);
             Log::Info("Loaded %d mods", loaded);
 
-            // Restore saved subtitle toggle state from disk
-            Debug::LoadSubtitleState(L);
-
             // Restore saved damage feedback mode from disk
             Debug::LoadDamageFeedbackState(L);
 
             // Load saved language (or auto-detect) and apply language file
             Debug::LoadLanguageState(L);
 
-            // Load subtitle data from subtitles/{lang}.lua
+            // Load voice line text from the game's subtitle files
             Debug::LoadSubtitleData(L);
 
             if (TolkLoader::IsAvailable()) {
