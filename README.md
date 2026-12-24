@@ -123,7 +123,7 @@ Aaron77 and hllf worked on an excellent Hades video tutorial which you can find 
 
 ## Support
 
-If you have bugs that make the game or the mod not playable, or you notice the mod is missing something, please send a log to the Hades support channel on [this Discord server](https://discord.gg/V8tvAN84Mr).
+If you have bugs that make the game or the mod not playable, or you notice the mod is missing something, please send a log to the Hades support channel on [this Discord server](https://discord.gg/p3PZwVSJVu).
 
 To find your log, go to the logs folder in your x64 folder in your Hades game directory and either copy the latest log or the log that the error was in. Logs are timestamped. Or you can open the installer and press the Open Log Folder button. This will only work if the game has been run at least once.
 
