@@ -27,6 +27,66 @@ static int s_currentBuffer = 0;
 static std::mutex s_mutex;
 static bool s_initialized = false;
 
+// Attack warnings: stereo, one device each, so they mix with each other and with the
+// damage tones instead of cutting them off.
+static constexpr int NUM_WARNINGS = 4;
+struct WarningVoice {
+    HWAVEOUT hwo = nullptr;
+    WAVEHDR header = {};
+    short samples[MAX_SAMPLES * 2] = {};
+};
+static WarningVoice s_warnings[NUM_WARNINGS];
+static WarningVoice s_castVoice; // The cast finder has its own, so it never takes one from the warnings
+
+static void OpenVoice(WarningVoice& voice)
+{
+    WAVEFORMATEX wfx = {};
+    wfx.wFormatTag = WAVE_FORMAT_PCM;
+    wfx.nChannels = 2;
+    wfx.nSamplesPerSec = SAMPLE_RATE;
+    wfx.wBitsPerSample = BITS_PER_SAMPLE;
+    wfx.nBlockAlign = 2 * (BITS_PER_SAMPLE / 8);
+    wfx.nAvgBytesPerSec = SAMPLE_RATE * wfx.nBlockAlign;
+
+    MMRESULT res = waveOutOpen(&voice.hwo, WAVE_MAPPER, &wfx, 0, 0, CALLBACK_NULL);
+    if (res != MMSYSERR_NOERROR) {
+        Log::Warn("[AUDIO] waveOutOpen for a stereo tone failed: %d", (int)res);
+        voice.hwo = nullptr;
+        return;
+    }
+    voice.header.lpData = reinterpret_cast<LPSTR>(voice.samples);
+    voice.header.dwBufferLength = sizeof(voice.samples);
+    waveOutPrepareHeader(voice.hwo, &voice.header, sizeof(WAVEHDR));
+    voice.header.dwFlags |= WHDR_DONE;
+}
+
+static void CloseVoice(WarningVoice& voice)
+{
+    if (!voice.hwo) return;
+    waveOutReset(voice.hwo);
+    waveOutUnprepareHeader(voice.hwo, &voice.header, sizeof(WAVEHDR));
+    waveOutClose(voice.hwo);
+    voice.hwo = nullptr;
+}
+
+static void WriteVoice(WarningVoice& voice, int numSamples)
+{
+    voice.header.dwBufferLength = numSamples * 2 * sizeof(short);
+    voice.header.dwFlags &= ~WHDR_DONE;
+    MMRESULT res = waveOutWrite(voice.hwo, &voice.header, sizeof(WAVEHDR));
+    if (res != MMSYSERR_NOERROR) {
+        voice.header.dwFlags |= WHDR_DONE;
+        Log::Warn("[AUDIO] waveOutWrite (stereo tone) failed: %d", (int)res);
+    }
+}
+
+// Also turns NaN into low
+static double Clamp(double value, double low, double high)
+{
+    if (!(value > low)) return low;
+    return value > high ? high : value;
+}
+
 bool Init()
 {
     std::lock_guard<std::mutex> lock(s_mutex);
@@ -58,6 +118,8 @@ bool Init()
     s_initialized = true;
     Log::Info("[AUDIO] waveOut initialized (%d Hz, %d-bit, mono, %d buffers)",
               SAMPLE_RATE, BITS_PER_SAMPLE, NUM_BUFFERS);
+    for (WarningVoice& voice : s_warnings) OpenVoice(voice);
+    OpenVoice(s_castVoice);
 
     return true;
 }
@@ -78,6 +140,9 @@ void Shutdown()
 
     waveOutClose(s_hwo);
     s_hwo = nullptr;
+
+    for (WarningVoice& voice : s_warnings) CloseVoice(voice);
+    CloseVoice(s_castVoice);
     s_initialized = false;
     Log::Info("[AUDIO] waveOut shut down");
 }
@@ -236,6 +301,89 @@ void PlayNoiseTone(int frequencyHz, int durationMs)
     if (res != MMSYSERR_NOERROR) {
         Log::Warn("[AUDIO] waveOutWrite (noise) failed: %d", (int)res);
     }
+}
+
+void PlayAttackWarning(double pan, double volume, bool boss)
+{
+    Log::Debug("[ATTACK-WARN] pan=%.2f volume=%.2f boss=%d", pan, volume, boss ? 1 : 0);
+
+    std::lock_guard<std::mutex> lock(s_mutex);
+
+    WarningVoice* voice = nullptr;
+    for (WarningVoice& v : s_warnings) {
+        if (v.hwo && (v.header.dwFlags & WHDR_DONE)) { voice = &v; break; }
+    }
+    if (!voice) return; // Four are sounding already
+
+    pan = Clamp(pan, -1.0, 1.0);
+    volume = Clamp(volume, 0.0, 1.0);
+
+    // Both rise in pitch, which the damage tones never do
+    const double startHz = boss ? 500.0 : 1100.0;
+    const double endHz = boss ? 1000.0 : 1650.0;
+    const int numSamples = SAMPLE_RATE * (boss ? 150 : 80) / 1000;
+    const int fadeIn = SAMPLE_RATE * 5 / 1000; // Short, so the start is easy to react to
+    const int fadeOut = numSamples / 2;
+
+    // Constant power, and never fully silent in one ear
+    const double angle = (pan * 0.9 + 1.0) * PI / 4.0;
+    const double level = (boss ? 15000.0 : 10000.0) * volume;
+    const double left = level * cos(angle);
+    const double right = level * sin(angle);
+
+    double phase = 0.0;
+    for (int i = 0; i < numSamples; i++) {
+        const double hz = startHz * pow(endHz / startHz, static_cast<double>(i) / numSamples);
+        phase += 2.0 * PI * hz / SAMPLE_RATE;
+        double sample = sin(phase);
+        if (boss) sample = (sample + 0.5 * sin(2.0 * phase) + 0.33 * sin(3.0 * phase)) / 1.4;
+
+        double envelope = 1.0;
+        if (i < fadeIn) envelope = (1.0 - cos(PI * i / fadeIn)) / 2.0;
+        else if (i >= numSamples - fadeOut) envelope = (1.0 - cos(PI * (numSamples - i - 1) / fadeOut)) / 2.0;
+
+        voice->samples[i * 2] = static_cast<short>(left * envelope * sample);
+        voice->samples[i * 2 + 1] = static_cast<short>(right * envelope * sample);
+    }
+
+    WriteVoice(*voice, numSamples);
+}
+
+void PlayCastTone(double pan, double height, double volume)
+{
+    Log::Debug("[CAST-TONE] pan=%.2f height=%.2f volume=%.2f", pan, height, volume);
+
+    std::lock_guard<std::mutex> lock(s_mutex);
+
+    WarningVoice& voice = s_castVoice;
+    if (!voice.hwo || !(voice.header.dwFlags & WHDR_DONE)) return;
+
+    pan = Clamp(pan, -1.0, 1.0);
+    height = Clamp(height, -1.0, 1.0);
+    volume = Clamp(volume, 0.0, 1.0);
+
+    // A struck bell: steady pitch and a sharp start, where the attack warnings slide up
+    const double hz = 600.0 * pow(2.0, height);
+    const int numSamples = SAMPLE_RATE * 160 / 1000;
+    const int fadeIn = SAMPLE_RATE * 2 / 1000;
+    const int fadeOut = SAMPLE_RATE * 20 / 1000;
+
+    const double angle = (pan * 0.9 + 1.0) * PI / 4.0;
+    const double level = 11000.0 * volume;
+    const double left = level * cos(angle);
+    const double right = level * sin(angle);
+
+    for (int i = 0; i < numSamples; i++) {
+        const double t = static_cast<double>(i) / SAMPLE_RATE;
+        const double phase = 2.0 * PI * hz * t;
+        double sample = (sin(phase) * exp(-t * 18.0) + 0.5 * sin(2.76 * phase) * exp(-t * 40.0)) / 1.5;
+        if (i < fadeIn) sample *= static_cast<double>(i) / fadeIn;
+        else if (i >= numSamples - fadeOut) sample *= static_cast<double>(numSamples - i - 1) / fadeOut;
+
+        voice.samples[i * 2] = static_cast<short>(left * sample);
+        voice.samples[i * 2 + 1] = static_cast<short>(right * sample);
+    }
+    WriteVoice(voice, numSamples);
 }
 
 } // namespace AudioFeedback

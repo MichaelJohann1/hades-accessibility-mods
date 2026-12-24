@@ -64,78 +64,6 @@ OnControlPressed{ "AdvancedTooltip", function(triggerArgs)
     end
 end}
 
-local nameToPreviewName = {
-    -- Resources
-    ["RoomRewardMetaPoint"] = "Darkness",
-    ["RoomRewardMetaPointRunProgress"] = "Darkness (Pitch-Black)",
-    ["MetaPoints"] = "Darkness",
-    ["Gem"] = "Gemstones",
-    ["GemRunProgress"] = "Gemstones (Brilliant)",
-    ["Gems"] = "Gemstones",
-    ["LockKey"] = "Chthonic Key",
-    ["LockKeyRunProgress"] = "Chthonic Key (Fated)",
-    ["Gift"] = "Nectar",
-    ["GiftRunProgress"] = "Nectar (Vintage)",
-    ["SuperLockKey"] = "Titan Blood",
-    ["SuperGem"] = "Diamond",
-    ["SuperGift"] = "Ambrosia",
-    ["RoomRewardMoney"] = "Charon's Obol",
-    ["Money"] = "Charon's Obol",
-    -- Run items
-    ["RoomRewardMaxHealth"] = "Centaur Heart",
-    ["StackUpgrade"] = "Pom of Power",
-    ["WeaponUpgrade"] = "Daedalus Hammer",
-    ["CerberusKey"] = "Satyr Sack",
-    -- Boon providers
-    ["ZeusUpgrade"] = "Zeus",
-    ["PoseidonUpgrade"] = "Poseidon",
-    ["AthenaUpgrade"] = "Athena",
-    ["AphroditeUpgrade"] = "Aphrodite",
-    ["AresUpgrade"] = "Ares",
-    ["ArtemisUpgrade"] = "Artemis",
-    ["DionysusUpgrade"] = "Dionysus",
-    ["DemeterUpgrade"] = "Demeter",
-    ["TrialUpgrade"] = "Chaos Gate",
-    ["HermesUpgrade"] = "Hermes",
-    -- Fountains
-    ["HealthFountain"] = "Fountain",
-    ["HealthFountainAsphodel"] = "Fountain",
-    ["HealthFountainElysium"] = "Fountain",
-    ["HealthFountainStyx"] = "Fountain",
-    -- Weapons (Infernal Arms)
-    ["SwordWeapon"] = "Stygian Blade",
-    ["BowWeapon"] = "Heart-Seeking Bow",
-    ["SpearWeapon"] = "Eternal Spear",
-    ["GunWeapon"] = "Adamant Rail",
-    ["FistWeapon"] = "Twin Fists of Malphon",
-    ["ShieldWeapon"] = "Shield of Chaos",
-    -- NPCs (Chthonic)
-    ["NPC_Achilles_01"] = "Achilles",
-    ["NPC_Nyx_01"] = "Nyx",
-    ["NPC_Nyx_Field_01"] = "Nyx",
-    ["NPC_Hypnos_01"] = "Hypnos",
-    ["NPC_Dusa_01"] = "Dusa",
-    ["NPC_Orpheus_01"] = "Orpheus",
-    ["NPC_Megaera_01"] = "Megaera",
-    ["NPC_Thanatos_01"] = "Thanatos",
-    ["NPC_Hades_01"] = "Hades",
-    ["NPC_Cerberus_01"] = "Cerberus",
-    ["NPC_Cerberus_Field_01"] = "Cerberus",
-    ["NPC_Persephone_Home_01"] = "Persephone",
-    ["NPC_Persephone_01"] = "Persephone",
-    ["NPC_Sisyphus_01"] = "Sisyphus",
-    ["NPC_Eurydice_01"] = "Eurydice",
-    ["NPC_Patroclus_01"] = "Patroclus",
-    ["NPC_Skelly_01"] = "Skelly",
-    ["NPC_Charon_01"] = "Charon",
-    ["NPC_FurySister_01"] = "Megaera",
-    ["NPC_FurySister_02"] = "Alecto",
-    ["NPC_FurySister_03"] = "Tisiphone",
-    -- Enemies/Bosses
-    ["NPC_Asterius_01"] = "Asterius",
-    ["NPC_Theseus_01"] = "Theseus",
-}
-
 function ProcessTable(objects)
     local table = InitializeObjectList(objects)
     if CurrentRun and CurrentRun.CurrentRoom and not CurrentRun.CurrentRoom.ExitsUnlocked and not (TableLength(ActivatedObjects) > 0) then
@@ -155,7 +83,7 @@ function ProcessTable(objects)
         table = AddWell(table)
         table = AddPool(table)
     end
-    -- Chaos Gate removed from RewardMenu — only in DoorMenu
+    -- Chaos Gates are only in the DoorMenu
     table = AddSkelly(table)
     table = AddEscapeDoor(table)
     table = AddNPCs(table)
@@ -197,7 +125,7 @@ function AddCure(objects)
         if IsUseable({ Id = NV[ID] }) then
             local cure = {
                 ["ObjectId"] = NV[ID],
-                ["Name"] = "Mandragora Curing Pool",
+                ["Label"] = UIStrings.CuringPool,
             }
             if not ObjectAlreadyPresent(cure, copy) then
                 copy = TableInsertAtBeginning(copy, cure)
@@ -219,7 +147,7 @@ function AddFood(objects)
             if IsUseable({ Id = NV[ID] }) then
                 local food = {
                     ["ObjectId"] = NV[ID],
-                    ["Name"] = "Food (Dropped)",
+                    ["Label"] = UIStrings.FoodDropped,
                 }
                 if not ObjectAlreadyPresent(food, copy) then
                     table.insert(copy, food)
@@ -233,7 +161,7 @@ function AddFood(objects)
             if IsUseable({ Id = NV[ID] }) then
                 local food = {
                     ["ObjectId"] = NV[ID],
-                    ["Name"] = "Food",
+                    ["Name"] = "RoomRewardHealDrop",
                 }
                 if not ObjectAlreadyPresent(food, copy) then
                     table.insert(copy, food)
@@ -254,7 +182,7 @@ function AddObols(objects)
         if IsUseable({ Id = NV[ID] }) then
             local obols = {
                 ["ObjectId"] = NV[ID],
-                ["Name"] = "Obols",
+                ["Name"] = "Money",
             }
             if not ObjectAlreadyPresent(obols, copy) then
                 table.insert(copy, obols)
@@ -274,7 +202,7 @@ function AddDarkness(objects)
         if IsUseable({ Id = NV[ID] }) then
             local darkness = {
                 ["ObjectId"] = NV[ID],
-                ["Name"] = "Darkness",
+                ["Name"] = "MetaPoints",
             }
             if not ObjectAlreadyPresent(darkness, copy) then
                 table.insert(copy, darkness)
@@ -294,7 +222,7 @@ function AddGemstones(objects)
         if IsUseable({ Id = NV[ID] }) then
             local gem = {
                 ["ObjectId"] = NV[ID],
-                ["Name"] = "Gemstones",
+                ["Name"] = "Gems",
             }
             if not ObjectAlreadyPresent(gem, copy) then
                 table.insert(copy, gem)
@@ -314,7 +242,7 @@ function AddNectar(objects)
         if IsUseable({ Id = NV[ID] }) then
             local nectar = {
                 ["ObjectId"] = NV[ID],
-                ["Name"] = "Nectar",
+                ["Name"] = "GiftPoints",
             }
             if not ObjectAlreadyPresent(nectar, copy) then
                 table.insert(copy, nectar)
@@ -334,7 +262,7 @@ function AddDiamonds(objects)
         if IsUseable({ Id = NV[ID] }) then
             local diamond = {
                 ["ObjectId"] = NV[ID],
-                ["Name"] = "Diamond",
+                ["Name"] = "SuperGemDrop",
             }
             if not ObjectAlreadyPresent(diamond, copy) then
                 table.insert(copy, diamond)
@@ -357,7 +285,7 @@ function AddUrns(objects)
         if urns[i].Name == "Breakable" and urns[i].MoneyDropOnDeath and urns[i].MoneyDropOnDeath.Chance > 0 then
             local urn = {
                 ["ObjectId"] = urns[i].ObjectId,
-                ["Name"] = "Breakable Urn (Obols)",
+                ["Label"] = UIStrings.BreakableUrn .. " (" .. GameResourceName("Money") .. ")",
             }
             if not ObjectAlreadyPresent(urn, copy) then
                 table.insert(copy, urn)
@@ -384,7 +312,7 @@ function AddFishingPoint(objects)
     local copy = ShallowCopyTable(objects)
     local fish = {
         ["ObjectId"] = CurrentRun.CurrentRoom.FishingPointId,
-        ["Name"] = "Fishing Point",
+        ["Name"] = "FishingPoint",
     }
     if not ObjectAlreadyPresent(fish, copy) then
         table.insert(copy, fish)
@@ -404,7 +332,7 @@ end
 local copy = ShallowCopyTable(objects)
 local rack = {
 ["ObjectId"] = NV[1],
-["Name"] = "Keepsake Display Case",
+["Label"] = UIStrings.KeepsakeDisplayCase,
 }
 if not ObjectAlreadyPresent(rack, copy) then
 table.insert(copy, rack)
@@ -418,9 +346,12 @@ return objects
 end
 local NV = CurrentRun.CurrentRoom.ChallengeSwitch.ObjectId
 local copy = ShallowCopyTable(objects)
+local label = GameTextName("ChallengeSwitch")
+local reward = GameObjectName(CurrentRun.CurrentRoom.ChallengeSwitch.RewardType)
+if reward then label = label .. " (" .. reward .. ")" end
 	local switch = {
 	["ObjectId"] = CurrentRun.CurrentRoom.ChallengeSwitch.ObjectId,
-	["Name"] = "Infernal Trove (" .. (nameToPreviewName[CurrentRun.CurrentRoom.ChallengeSwitch.RewardType] or CurrentRun.CurrentRoom.ChallengeSwitch.RewardType) .. ")",
+	["Label"] = label,
 }
 if not ObjectAlreadyPresent(switch, copy) then
 table.insert(copy, switch)
@@ -436,7 +367,7 @@ local NV = CurrentRun.CurrentRoom.WellShop.ObjectId
 local copy = ShallowCopyTable(objects)
 local well = {
 ["ObjectId"] = CurrentRun.CurrentRoom.WellShop.ObjectId,
-["Name"] = "Well of Charon",
+["Label"] = UIStrings.WellOfCharon,
 }
 if not ObjectAlreadyPresent(well, copy) then
 table.insert(copy, well)
@@ -452,59 +383,13 @@ local NV = CurrentRun.CurrentRoom.SellTraitShop.ObjectId
 local copy = ShallowCopyTable(objects)
 local pool = {
 ["ObjectId"] = CurrentRun.CurrentRoom.SellTraitShop.ObjectId,
-["Name"] = "Pool of Purging",
+["Label"] = UIStrings.PoolOfPurging,
 }
 if not ObjectAlreadyPresent(pool, copy) then
 table.insert(copy, pool)
 end
 return  copy
 	end
-
-function AddChaosGate(objects)
-    if not CurrentRun or not CurrentRun.CurrentRoom then
-        return objects
-    end
-    -- SecretDoor = Chaos Gate (health cost door on the ground)
-    local NV = GetIdsByType({Name = "SecretDoor"})
-    if TableLength(NV) > 0 then
-        local copy = ShallowCopyTable(objects)
-        for i = 1, #NV do
-            local healthCost = ""
-            -- Try to find the health cost from OfferedExitDoors
-            if OfferedExitDoors then
-                for _, door in pairs(OfferedExitDoors) do
-                    if door.ObjectId == NV[i] and door.HealthCost then
-                        healthCost = " (" .. door.HealthCost .. " Health)"
-                    end
-                end
-            end
-            local gate = {
-                ["ObjectId"] = NV[i],
-                ["Name"] = "Chaos Gate" .. healthCost,
-            }
-            if not ObjectAlreadyPresent(gate, copy) then
-                table.insert(copy, gate)
-            end
-        end
-        return copy
-    end
-    -- ShrinePointDoor = Infernal Gate (Pact heat cost door)
-    NV = GetIdsByType({Name = "ShrinePointDoor"})
-    if TableLength(NV) > 0 then
-        local copy = ShallowCopyTable(objects)
-        for i = 1, #NV do
-            local gate = {
-                ["ObjectId"] = NV[i],
-                ["Name"] = "Infernal Gate",
-            }
-            if not ObjectAlreadyPresent(gate, copy) then
-                table.insert(copy, gate)
-            end
-        end
-        return copy
-    end
-    return objects
-end
 
 function AddSkelly(objects)
 if not string.find(GetMapName({}), "RoomPreRun") then
@@ -521,7 +406,7 @@ end
 local copy = ShallowCopyTable(objects)
 local skelly = {
 ["ObjectId"] = NV[1],
-["Name"] = "Skelly",
+["Name"] = "NPC_Skelly_01",
 }
 if not ObjectAlreadyPresent(skelly, copy) then
 copy = TableInsertAtBeginning(copy, skelly)
@@ -544,7 +429,7 @@ end
 local copy = ShallowCopyTable(objects)
 local window = {
 ["ObjectId"] = NV[1],
-["Name"] = "Escape Window",
+["Label"] = UIStrings.EscapeWindow,
 }
 if not ObjectAlreadyPresent(window, copy) then
 table.insert(copy, window)
@@ -566,7 +451,7 @@ function AddNPCs(objects)
         if IsUseable({ Id = npcs[i].ObjectId }) then
             local npc = {
                 ["ObjectId"] = npcs[i].ObjectId,
-                ["Name"] = nameToPreviewName[npcs[i].Name] or npcs[i].Name,
+                ["Name"] = npcs[i].Name,
             }
             if npcs[i].Name == "NPC_Hades_01" and GetMapName({}) == "DeathArea" then --Hades in house
                 if ActiveEnemies[555686] then --Hades is in garden
@@ -602,7 +487,7 @@ end
 local copy = ShallowCopyTable(objects)
 local contractor = {
 ["ObjectId"] = NV[1],
-["Name"] = "House Contractor",
+["Label"] = UIStrings.HouseContractor,
 ["DestinationOffsetY"] = 25,
 }
 if not ObjectAlreadyPresent(contractor, copy) then
@@ -626,7 +511,7 @@ end
 local copy = ShallowCopyTable(objects)
 local broker = {
 ["ObjectId"] = NV[1],
-["Name"] = "Wretched Broker",
+["Label"] = UIStrings.WretchedBroker,
 ["DestinationOffsetX"] = -225,
 ["DestinationOffsetY"] = -100
 }
@@ -651,7 +536,7 @@ end
 local copy = ShallowCopyTable(objects)
 local chef = {
 ["ObjectId"] = NV[1],
-["Name"] = "Head Chef",
+["Label"] = UIStrings.HeadChef,
 }
 if not ObjectAlreadyPresent(chef, copy) then
 table.insert(copy, chef)
@@ -683,7 +568,7 @@ end
 local copy = ShallowCopyTable(objects)
 local sack = {
 ["ObjectId"] = NV[1],
-["Name"] = "Sack of Obols (Elite)",
+["Label"] = UIStrings.SackOfObols,
 }
 if not ObjectAlreadyPresent(sack, copy) then
 table.insert(copy, sack)
@@ -707,7 +592,7 @@ function AddMirrorOfNight(objects)
     local copy = ShallowCopyTable(objects)
     local mirror = {
         ["ObjectId"] = NV[1],
-        ["Name"] = "Mirror of Night",
+        ["Label"] = GameTextName("MetaUpgradeMenu"),
     }
     if not ObjectAlreadyPresent(mirror, copy) then
         table.insert(copy, mirror)
@@ -733,7 +618,7 @@ function AddFatedList(objects)
     local copy = ShallowCopyTable(objects)
     local fatedList = {
         ["ObjectId"] = questLogId,
-        ["Name"] = "Fated List of Minor Prophecies",
+        ["Label"] = GameTextName("QuestLog"),
     }
     if not ObjectAlreadyPresent(fatedList, copy) then
         table.insert(copy, fatedList)
@@ -778,7 +663,7 @@ function AddBed(objects)
     local copy = ShallowCopyTable(objects)
     local bed = {
         ["ObjectId"] = bedId,
-        ["Name"] = "Bed",
+        ["Label"] = UIStrings.Bed,
     }
     if not ObjectAlreadyPresent(bed, copy) then
         table.insert(copy, bed)
@@ -796,7 +681,7 @@ function AddRunTracker(objects)
     local copy = ShallowCopyTable(objects)
     local tracker = {
         ["ObjectId"] = 488699,
-        ["Name"] = "Permanent Record (Run Tracker)",
+        ["Label"] = GameTextName("GameStatsScreen_Title"),
     }
     if not ObjectAlreadyPresent(tracker, copy) then
         table.insert(copy, tracker)
@@ -818,7 +703,7 @@ function AddRunHistory(objects)
     local copy = ShallowCopyTable(objects)
     local history = {
         ["ObjectId"] = 488633,
-        ["Name"] = "Run History",
+        ["Label"] = GameTextName("RunHistoryScreen_Title"),
     }
     if not ObjectAlreadyPresent(history, copy) then
         table.insert(copy, history)
@@ -840,7 +725,7 @@ function AddMusicPlayer(objects)
     local copy = ShallowCopyTable(objects)
     local player = {
         ["ObjectId"] = musicPlayerId,
-        ["Name"] = "Music Player",
+        ["Label"] = GameTextName("MusicPlayerScreen_Title"),
     }
     if not ObjectAlreadyPresent(player, copy) then
         table.insert(copy, player)
@@ -866,7 +751,7 @@ function AddLyre(objects)
     local copy = ShallowCopyTable(objects)
     local lyre = {
         ["ObjectId"] = lyreId,
-        ["Name"] = "Orpheus's Lyre",
+        ["Label"] = GameTextName("HouseLyre01"),
     }
     if not ObjectAlreadyPresent(lyre, copy) then
         table.insert(copy, lyre)
@@ -892,7 +777,7 @@ function AddScryingPool(objects)
     local copy = ShallowCopyTable(objects)
     local pool = {
         ["ObjectId"] = poolId,
-        ["Name"] = "Scrying Pool",
+        ["Label"] = GameTextName("HouseWaterBowl01"),
     }
     if not ObjectAlreadyPresent(pool, copy) then
         table.insert(copy, pool)
@@ -914,7 +799,7 @@ function AddSeedController(objects)
     local copy = ShallowCopyTable(objects)
     local seed = {
         ["ObjectId"] = seedControllerId,
-        ["Name"] = "Seed Controller",
+        ["Label"] = UIStrings.SeedController,
     }
     if not ObjectAlreadyPresent(seed, copy) then
         table.insert(copy, seed)
@@ -935,7 +820,7 @@ function AddOfficeInteractions(objects)
     if IsUseable({ Id = waterCoolerId }) then
         local wc = {
             ["ObjectId"] = waterCoolerId,
-            ["Name"] = "Water Cooler",
+            ["Label"] = UIStrings.WaterCooler,
         }
         if not ObjectAlreadyPresent(wc, copy) then
             table.insert(copy, wc)
@@ -946,7 +831,7 @@ function AddOfficeInteractions(objects)
     if IsUseable({ Id = poster1Id }) then
         local p1 = {
             ["ObjectId"] = poster1Id,
-            ["Name"] = "Office Poster",
+            ["Label"] = UIStrings.OfficePoster,
         }
         if not ObjectAlreadyPresent(p1, copy) then
             table.insert(copy, p1)
@@ -956,7 +841,7 @@ function AddOfficeInteractions(objects)
     if IsUseable({ Id = poster2Id }) then
         local p2 = {
             ["ObjectId"] = poster2Id,
-            ["Name"] = "Office Poster",
+            ["Label"] = UIStrings.OfficePoster,
         }
         if not ObjectAlreadyPresent(p2, copy) then
             table.insert(copy, p2)
@@ -969,7 +854,7 @@ function AddOfficeInteractions(objects)
     if IsUseable({ Id = sigilInspectId }) then
         local sigil = {
             ["ObjectId"] = sigilInspectId,
-            ["Name"] = "Eldest Sigil (Teleporter)",
+            ["Label"] = UIStrings.EldestSigil,
         }
         if not ObjectAlreadyPresent(sigil, copy) then
             table.insert(copy, sigil)
@@ -991,7 +876,7 @@ function AddRoomDoors(objects)
         -- Door from main hall to Zagreus's bedroom
         local door = {
             ["ObjectId"] = 391697,
-            ["Name"] = "Door to Bedroom",
+            ["Label"] = GameTextName("DeathArea_MainToBedroom"),
             ["RoomDoor"] = true,
             ["DoorArgs"] = { Name = "DeathAreaBedroom", HeroStartPoint = 40009, HeroEndPoint = 40012, CheckBinkSetChange = true },
         }
@@ -1004,7 +889,7 @@ function AddRoomDoors(objects)
         if IsUseable({ Id = officeDoorId }) then
             local officeDoor = {
                 ["ObjectId"] = officeDoorId,
-                ["Name"] = "Door to Admin Office",
+                ["Label"] = UIStrings.DoorToOffice,
                 ["RoomDoor"] = true,
                 ["DoorArgs"] = { Name = "DeathAreaOffice" },
             }
@@ -1016,7 +901,7 @@ function AddRoomDoors(objects)
         -- Door from admin office back to main hall
         local hallDoor = {
             ["ObjectId"] = 487886,
-            ["Name"] = "Door to Main Hall",
+            ["Label"] = GameTextName("DeathArea_BedroomToMain"),
             ["RoomDoor"] = true,
             ["DoorArgs"] = { Name = "DeathArea", HeroStartPoint = 427202, HeroEndPoint = 427201 },
         }
@@ -1027,7 +912,7 @@ function AddRoomDoors(objects)
         -- Door back to the main hall
         local hallDoor = {
             ["ObjectId"] = 420896,
-            ["Name"] = "Door to Main Hall",
+            ["Label"] = GameTextName("DeathArea_BedroomToMain"),
             ["RoomDoor"] = true,
             ["DoorArgs"] = { Name = "DeathArea", HeroStartPoint = 390004, HeroEndPoint = 390002, CheckBinkSetChange = true },
         }
@@ -1037,7 +922,7 @@ function AddRoomDoors(objects)
         -- Door to the courtyard (pre-run area)
         local courtyardDoor = {
             ["ObjectId"] = 420897,
-            ["Name"] = "Door to Courtyard",
+            ["Label"] = GameTextName("DeathArea_BedroomToRun"),
             ["RoomDoor"] = true,
             ["DoorArgs"] = { Name = "RoomPreRun", HeroStartPoint = 40009, HeroEndPoint = 40012, CheckBinkSetChange = true },
         }
@@ -1048,7 +933,7 @@ function AddRoomDoors(objects)
         -- Door back to Zagreus's bedroom
         local bedroomDoor = {
             ["ObjectId"] = 421119,
-            ["Name"] = "Door to Bedroom",
+            ["Label"] = GameTextName("DeathArea_MainToBedroom"),
             ["RoomDoor"] = true,
             ["DoorArgs"] = { Name = "DeathAreaBedroom", HeroStartPoint = 390514, HeroEndPoint = 390515 },
         }
@@ -1059,7 +944,7 @@ function AddRoomDoors(objects)
         -- Exit to Persephone's garden (auto-activates on approach)
         local gardenExit = {
             ["ObjectId"] = 552607,
-            ["Name"] = "Path to Garden",
+            ["Label"] = UIStrings.PathToGarden,
         }
         if not ObjectAlreadyPresent(gardenExit, copy) then
             table.insert(copy, gardenExit)
@@ -1095,21 +980,9 @@ function AddExaminePoints(objects)
         for id, inspectData in pairs(inspectPoints) do
             if IsUseable({ Id = id }) then
                 pointNum = pointNum + 1
-                local pointName = "Examine Point " .. pointNum
-                -- Try to get a display name from the inspect data
-                if inspectData and inspectData.InteractTextLineSets then
-                    for setName, _ in pairs(inspectData.InteractTextLineSets) do
-                        -- Use the first text line set name as a hint
-                        local cleanName = setName:gsub("_", " ")
-                        if cleanName and cleanName ~= "" then
-                            pointName = cleanName
-                        end
-                        break
-                    end
-                end
                 local point = {
                     ["ObjectId"] = id,
-                    ["Name"] = pointName,
+                    ["Label"] = string.format(UIStrings.ExaminePointFmt, pointNum),
                 }
                 if not ObjectAlreadyPresent(point, copy) then
                     table.insert(copy, point)
@@ -1121,7 +994,7 @@ function AddExaminePoints(objects)
 end
 
 function ObjectAlreadyPresent(object, objects)
-    found = false
+    local found = false
     for k, v in ipairs(objects) do
         if object.ObjectId == v.ObjectId then
             found = true
@@ -1163,13 +1036,13 @@ function GetWeaponDisplayConditions(name)
     if not CurrentRun or not CurrentRun.Hero or not CurrentRun.Hero.Weapons then return "" end
     if CurrentRun.Hero.Weapons[name] ~= nil then
         if IsWeaponUnused(name) then
-            return " (Equipped, Dark Thirst)"
+            return " (" .. UIStrings.Equipped .. ", " .. GameTextName("UnusedWeaponBonusTrait") .. ")"
         else
-            return " (Equipped)"
+            return " (" .. UIStrings.Equipped .. ")"
         end
     else
         if IsWeaponUnused(name) then
-            return " (Dark Thirst)"
+            return " (" .. GameTextName("UnusedWeaponBonusTrait") .. ")"
         else
             return ""
         end
@@ -1225,15 +1098,16 @@ HandleScreenInput( screen )
 
 end
 
--- Weapon descriptions for Infernal Arms (from Hades Wiki)
-local weaponDescriptions = {
-    ["SwordWeapon"] = "Stygius, the Stygian Blade. Close-range melee weapon with a 3-hit combo and a wide Nova Special. Unlocked by default",
-    ["BowWeapon"] = "Coronacht, the Heart-Seeking Bow. Ranged weapon with charged Attack and a volley Special. Unlocked for 1 Chthonic Key",
-    ["ShieldWeapon"] = "Aegis, the Shield of Chaos. Melee weapon with a Bull Rush charge and throwable Special that returns. Unlocked for 3 Chthonic Keys",
-    ["SpearWeapon"] = "Varatha, the Eternal Spear. Long-range melee weapon with a thrown Special and Spin Attack. Unlocked for 4 Chthonic Keys",
-    ["FistWeapon"] = "Malphon, the Twin Fists. Fastest melee weapon with rapid combo hits and a rising uppercut Special. Unlocked for 8 Chthonic Keys",
-    ["GunWeapon"] = "Exagryph, the Adamant Rail. Ranged automatic weapon with ammo and a grenade-launcher Special. Unlocked for 8 Chthonic Keys",
-}
+-- "Coronacht, the Heart-Seeking Bow. 1 Chthonic Key to unlock", or nil if name is no weapon.
+local function WeaponDescription(name)
+    if not WeaponSets or not Contains(WeaponSets.HeroMeleeWeapons, name) then return nil end
+    local description = GameTextDescription(name) or ""
+    local weapon = WeaponData[name]
+    if weapon and weapon.UnlockCost and not IsWeaponUnlocked(name) then
+        description = description .. ". " .. string.format(UIStrings.UnlockCostFmt, GameResourceAmount(weapon.ResourceName or "LockKeys", weapon.UnlockCost))
+    end
+    return description
+end
 
 function CreateRewardButtons(screen, rewards)
     local xPos = 960
@@ -1250,7 +1124,7 @@ function CreateRewardButtons(screen, rewards)
             X = xPos,
             Y = curY
         })
-        local healthText = "Health: " .. (CurrentRun.Hero.Health or 0) .. "/" .. (CurrentRun.Hero.MaxHealth or 0)
+        local healthText = string.format(UIStrings.HealthOfFmt, CurrentRun.Hero.Health or 0, CurrentRun.Hero.MaxHealth or 0)
         CreateTextBox({
             Id = components.statsTextBacking.Id,
             Text = healthText,
@@ -1265,7 +1139,7 @@ function CreateRewardButtons(screen, rewards)
             Justification = "Left",
         })
         curY = curY + yIncrement
-        local obolText = "Charon's Obol: " .. ((CurrentRun or {Money = 0}).Money or 0)
+        local obolText = GameResourceAmount("Money", CurrentRun.Money or 0)
         CreateTextBox({
             Id = components.statsTextBacking.Id,
             Text = obolText,
@@ -1282,7 +1156,7 @@ function CreateRewardButtons(screen, rewards)
         curY = curY + yIncrement
     end
     for k, reward in pairs(rewards) do
-        local displayText = reward.Name
+        local displayText = reward.Label or GameObjectName(reward.Args and reward.Args.ForceLootName or reward.Name) or ""
         local buttonKey = "RewardMenuButton" .. k
         components[buttonKey] = CreateScreenComponent({
             Name = "MarketSlot",
@@ -1295,16 +1169,13 @@ function CreateRewardButtons(screen, rewards)
         components[buttonKey].reward = reward
         components[buttonKey].OnPressedFunctionName = "GoToReward"
         components[buttonKey].OnMouseOverFunctionName = "OnRewardItemMouseOver"
-        if reward.Args ~= nil and reward.Args.ForceLootName then
-            displayText = reward.Args.ForceLootName:gsub("Upgrade", ""):gsub("Drop", "")
-        end
-        displayText = nameToPreviewName[displayText:gsub("Drop", ""):gsub("StoreReward", "")] or displayText
-        displayText = (displayText .. GetWeaponDisplayConditions(reward.Name)) or displayText
+        displayText = displayText .. GetWeaponDisplayConditions(reward.Name)
         components[buttonKey].displayText = displayText
         -- Build full speech text (includes weapon description if applicable)
         local speechText = displayText
-        if reward.Name and weaponDescriptions[reward.Name] then
-            speechText = speechText .. ". " .. weaponDescriptions[reward.Name]
+        local weaponDescription = WeaponDescription(reward.Name)
+        if weaponDescription then
+            speechText = speechText .. ". " .. weaponDescription
         end
         components[buttonKey].speechText = speechText
         AttachLua({ Id = components[buttonKey].Id, Table = components[buttonKey] })
@@ -1331,14 +1202,14 @@ end
 
 function OnRewardItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
-    local speech = button.speechText or button.displayText or "Unknown"
+    local speech = button.speechText or button.displayText or ""
     _Log("[NAV] RewardMenu item: " .. speech)
     TolkSilence()
     TolkSpeak(speech)
 end
 
 function GoToReward(screen, button)
-_Log("[ACTION] GoToReward: " .. (button and button.displayText or "Unknown"))
+_Log("[ACTION] GoToReward: " .. (button and button.displayText or ""))
 PlaySound({ Name = "/SFX/Menu Sounds/ContractorItemPurchase" })
 CloseRewardMenu(screen, button)
 local RewardID = nil

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <string>
 
 // ============================================================
 // Engine-menu accessibility (Title/Main, Pause, Settings, Save Select)
@@ -22,5 +23,10 @@ int Init();
 
 // Resolved vtable VA for an sgg class name (e.g. "PauseScreen"), or nullptr.
 void* GetVtable(const char* className);
+
+// The key or button the game draws for a symbol in its texts, "A2" in "Press {A2}".
+// "MouseLeft", "MouseRight", "MouseMiddle", "SpaceKey" and "NoKey" are UIStrings keys;
+// anything else is the name itself ("Q", "Right Bumper"). "" if the symbol is unknown.
+std::string ControlKeyName(const char* symbol);
 
 }

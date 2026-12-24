@@ -1,5 +1,20 @@
 Hades accessibility mods changelog
 
+*Version 37: Released 12/24/2026
+A short tone now plays just before an enemy or boss attack lands, so you know when to dash. Bosses have their own lower, longer tone. The tone comes from the side the enemy is on, and is quieter when they are further away. It is on by default; press Backslash, or click the right stick (R3) on a controller, to turn it off or on.
+When you throw your Cast, a repeating ping now leads you to the ammo so you can pick it up. It starts when the ammo is on the ground, comes from the side the ammo is on, and gets faster and louder as you get closer. A higher pitch means it is up the screen from you, a lower one that it is down the screen. It is on by default; press Ctrl+Backslash to turn it off or on.
+Boons, hammer upgrades, Chaos boons and Poms of Power now read the way the game shows them: rarity, name, then the description with its real values. After that, each tooltip on screen is read in turn, such as what your Cast or a status curse does. The boon tray, the boon list in the Codex, the Well of Charon and the Pool of Purging read their tooltips too.
+Text that shows a button now says the key, mouse button or controller button you have bound to it. For example: "Cast. Press Right mouse button for a powerful ranged attack."
+A Pom of Power reads the level before and after with both values. A boon that replaces another says which one it replaces, a locked choice says "Blocked" first, and a boon a prophecy asks for says so.
+Names and descriptions now come from the game's own text files instead of copies written into the mod. This covers boons, keepsakes, companions, weapons and aspects, the Mirror of Night, the Pact of Punishment, shop items, prophecies, contractor work, rooms, characters, objectives and on-screen messages. What you hear matches what the game shows, in all 11 languages, with the current values filled in.
+More status words and prompts, such as "Not Enough Resources", "Equipped" and the names of shops, now use the game's own wording too.
+The mod now finds your game language when your Documents folder has been moved, for example to OneDrive. Before, it spoke English.
+Redid the translations of the mod's own messages, such as menu instructions and status announcements, in all 10 languages.
+The names of settings in the game's own menus are now looked up in the game's language too.
+Catching a fish and activating an Infernal Trove now read more cleanly, and the Survival challenge no longer reads a timer with no number in it.
+The mod now finds the game's text and subtitles when Hades.exe is not in an x64 folder.
+The mod no longer stores its own text in your save file. A save made with an older version could put old text back into a newer one, which could make a menu fail with an error. This also makes save files smaller.
+
 *Version 36.2: Released 12/22/2026
 Subtitle reading now follows the game's own Subtitles setting. Voice lines are spoken when Subtitles is on in the game's Settings menu and silent when it is off. Lines with no recorded voice and dialogue choices are always read.
 Removed the subtitle toggle key (backslash, and R3 on a controller), since the game's setting now does this. Shift+Backslash and L3 still change the damage feedback mode.

@@ -12,105 +12,8 @@ Provides screen reader accessibility for the Music Player (Jukebox) Screen.
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
 
--- Strip Hades text formatting tags for clean screen reader output
-local function StripFormatting(text)
-    if not text then return "" end
-    text = text:gsub("{#[^}]*}", "")
-    text = text:gsub("{!Icons%.HealthRestore_Small_Tooltip}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestore_Small}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestoreHome}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestore}", " Healing")
-    text = text:gsub("{!Icons%.Health_Small_Tooltip}", " Health")
-    text = text:gsub("{!Icons%.Health_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthUp_Small}", " Max Health")
-    text = text:gsub("{!Icons%.HealthUp}", " Max Health")
-    text = text:gsub("{!Icons%.HealthDown_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthHome_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthHome}", " Health")
-    text = text:gsub("{!Icons%.Health}", " Health")
-    text = text:gsub("{![^}]*}", "")
-    text = text:gsub("{$[^}]*}", "")
-    text = text:gsub("{[^}]*}", "")
-    text = text:gsub("@%S+", "")
-    text = text:gsub("\\n", " ")
-    text = text:gsub("\n", " ")
-    text = text:gsub("  +", " ")
-    text = text:gsub("^%s+", "")
-    text = text:gsub("%s+$", "")
-    return text
-end
-
--- Safe wrapper for GetDisplayName
-local function SafeGetDisplayName(key)
-    if not key or key == "" then return "" end
-    local ok, result = pcall(GetDisplayName, { Text = key })
-    if ok and result and result ~= "" then
-        return StripFormatting(result)
-    end
-    return ""
-end
-
--- ============================================================
--- Track display names (internal path -> friendly name)
--- From the Hades Original Soundtrack
--- ============================================================
-TrackDisplayNames = {
-    ["/Music/MusicPlayer/MainThemeMusicPlayer"] = "No Escape",
-    ["/Music/MusicPlayer/MusicExploration4MusicPlayer"] = "The House of Hades",
-    ["/Music/MusicPlayer/HadesThemeMusicPlayer"] = "Death and I",
-    ["/Music/MusicPlayer/MusicHadesResetMusicPlayer"] = "Out of Tartarus",
-    ["/Music/MusicPlayer/MusicHadesReset2MusicPlayer"] = "The Painful Way",
-    ["/Music/MusicPlayer/MusicHadesReset3MusicPlayer"] = "Mouth of Styx",
-    ["/Music/MusicPlayer/MusicTartarus4MusicPlayer"] = "Scourge of the Furies",
-    ["/Music/MusicPlayer/MusicAsphodel1MusicPlayer"] = "Through Asphodel",
-    ["/Music/MusicPlayer/MusicAsphodel2MusicPlayer"] = "River of Flame",
-    ["/Music/MusicPlayer/MusicAsphodel3MusicPlayer"] = "Field of Souls",
-    ["/Music/MusicPlayer/MusicElysium1MusicPlayer"] = "The King and the Bull",
-    ["/Music/MusicPlayer/MusicElysium2MusicPlayer"] = "The Exalted",
-    ["/Music/MusicPlayer/MusicElysium3MusicPlayer"] = "Rage of the Myrmidons",
-    ["/Music/MusicPlayer/MusicStyx1MusicPlayer"] = "Gates of Hell",
-    ["/Music/MusicPlayer/ChaosThemeMusicPlayer"] = "Primordial Chaos",
-    ["/Music/MusicPlayer/ThanatosThemeMusicPlayer"] = "Last Words",
-    ["/Music/MusicPlayer/MusicExploration1MusicPlayer"] = "Wretched Shades",
-    ["/Music/MusicPlayer/MusicExploration2MusicPlayer"] = "The Bloodless",
-    ["/Music/MusicPlayer/MusicExploration3MusicPlayer"] = "From Olympus",
-    ["/Music/MusicPlayer/CharonShopThemeMusicPlayer"] = "Final Expense",
-    ["/Music/MusicPlayer/CharonFightThemeMusicPlayer"] = "Final Expense (Payback Mix)",
-    ["/Music/MusicPlayer/EurydiceSong1MusicPlayer"] = "Good Riddance",
-    ["/Music/MusicPlayer/OrpheusSong1MusicPlayer"] = "Lament of Orpheus",
-    ["/Music/MusicPlayer/OrpheusSong2MusicPlayer"] = "Hymn to Zagreus",
-    ["/Music/MusicPlayer/BossFightMusicMusicPlayer"] = "God of the Dead",
-    ["/Music/MusicPlayer/TheUnseenOnesMusicPlayer"] = "The Unseen Ones",
-    ["/Music/MusicPlayer/PersephoneThemeMusicPlayer"] = "On the Coast",
-    ["/Music/MusicPlayer/EndThemeMusicPlayer"] = "In the Blood",
-}
-
--- ============================================================
--- Get a friendly track name from a track path
--- ============================================================
-local function GetFriendlyTrackName(trackPath)
-    if not trackPath then return "Unknown Track" end
-
-    -- Try hardcoded name first
-    if TrackDisplayNames[trackPath] then
-        return TrackDisplayNames[trackPath]
-    end
-
-    -- Try GetDisplayName with slash-stripped key (game's localization)
-    local locKey = string.gsub(trackPath, "/", "")
-    local resolved = SafeGetDisplayName(locKey)
-    if resolved ~= "" and resolved ~= locKey then
-        return resolved
-    end
-
-    -- Extract clean name from path as fallback
-    local name = trackPath:match("/([^/]+)$") or trackPath
-    name = name:gsub("MusicPlayer$", "")
-    -- CamelCase to spaces
-    name = name:gsub("(%l)(%u)", "%1 %2")
-    name = name:gsub("(%d)(%u)", "%1 %2")
-    name = name:gsub("^%s+", ""):gsub("%s+$", "")
-    return name
+local function TrackName(trackPath)
+    return GameTextName(GetMusicTrackTitle(trackPath)) or GameTextName("MusicPlayerHiddenTrack")
 end
 
 -- ============================================================
@@ -142,7 +45,7 @@ function AccessibleMusicTrackMouseOver(button)
     local parts = {}
 
     -- Track name
-    local displayName = GetFriendlyTrackName(trackName)
+    local displayName = TrackName(trackName)
     parts[#parts + 1] = displayName
 
     -- Currently playing status
@@ -209,7 +112,7 @@ ModUtil.WrapBaseFunction("HandleTrackButtonInput", function(baseFunc, screen, bu
 
     local trackName = button.Data.Name
     if not trackName then return end
-    local displayName = GetFriendlyTrackName(trackName)
+    local displayName = TrackName(trackName)
 
     TolkSilence()
     if MusicPlayerTrackPaused then

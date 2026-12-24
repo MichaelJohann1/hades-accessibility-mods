@@ -43,7 +43,7 @@ All in-game menus now have screen reader support through Tolk. When you navigate
 
 Voice lines are spoken whenever the game's own Subtitles setting is on, with the speaker's name (e.g. "Achilles: I hope you're well, lad."). This includes end-of-conversation remarks, ambient barks, and other voice lines that play outside of the main dialogue system.
 
-To stop them, turn off Subtitles in the game's Settings menu. The change takes effect on the next line. With Subtitles off, lines that have no recorded voice and dialogue choices are still read. There is no separate mod key for this any more; the backslash key and the right stick click (R3) no longer do anything.
+To stop them, turn off Subtitles in the game's Settings menu. The change takes effect on the next line. With Subtitles off, lines that have no recorded voice and dialogue choices are still read. There is no separate mod key for this any more; the backslash key and the right stick click (R3) now turn the attack warning tones on or off.
 
 The text of these lines comes from the game's own subtitle files, so there is nothing extra to install.
 
@@ -110,6 +110,29 @@ Press Shift+Backslash (|) on the keyboard or click the left stick (L3) on the co
 
 Your damage feedback preference is saved automatically and persists across game sessions.
 
+## Attack Warning Tones
+
+A short tone plays just before an enemy's attack lands, about a third of a second ahead, so you know when to dash. It is always the same distance ahead, however long the enemy winds up. Attacks that mark the ground first and hit later, such as Alecto's lightning, are timed to the hit.
+
+- **Bosses**: a lower, longer rising tone.
+- **Other enemies**: a short, high chirp.
+
+The tone comes from the side the enemy is on, and is quieter when the enemy is further away. Dashes, summons and healing make no tone, and neither do traps or charmed enemies.
+
+The tones are on by default. Press Backslash on the keyboard or click the right stick (R3) on the controller to turn them off or on. Your choice is saved.
+
+## Cast Tones
+
+After you throw your Cast, a repeating ping leads you to the ammo (Bloodstone) once it is on the ground. If the Cast sticks in an enemy, the ping starts when the ammo drops out of it.
+
+- **Left or right**: the ping comes from the side the ammo is on.
+- **Pitch**: higher when the ammo is up the screen from you, lower when it is down the screen. A middle pitch means it is level with you.
+- **Speed and volume**: faster and louder as you get closer.
+
+With several on the ground, the ping leads to the nearest one. When you are close, the game pulls the ammo to you. The ping pauses during dialogue and in menus, and stops when there is nothing left to pick up.
+
+The tones are on by default. Press Ctrl+Backslash on the keyboard to turn them off or on; there is no controller button for this. Your choice is saved.
+
 ## Passive Mods
 
 There are two mods in the package which do not have keystrokes, as they work in the background:
@@ -172,7 +195,7 @@ The full source code for this project is available on [GitHub](https://github.co
 
 ```
 src/cpp/          C++ DLL source (xinput1_4.dll proxy)
-src/lua/          Lua accessibility mods (30 mods)
+src/lua/          Lua accessibility mods (33 mods)
 src/modutil/      ModUtil v2.10.0 (dependency)
 vendor/MinHook/   MinHook hooking library
 scripts/          Build and code generation scripts
@@ -180,7 +203,7 @@ scripts/          Build and code generation scripts
 
 The DLL works by proxying `xinput1_4.dll` — the game loads it thinking it's XInput, and it forwards those calls to the real system DLL while also hooking the game's Lua 5.2 runtime to add screen reader support via Tolk.
 
-All 30 Lua accessibility mods plus ModUtil are embedded directly into the DLL as C++ string literals. There are no external `.lua` files to deploy — just the DLL and the screen reader DLLs.
+All 33 Lua accessibility mods plus ModUtil are embedded directly into the DLL as C++ string literals. There are no external `.lua` files to deploy — just the DLL and the screen reader DLLs.
 
 ### Build Steps
 
@@ -190,9 +213,8 @@ All 30 Lua accessibility mods plus ModUtil are embedded directly into the DLL as
    cd hades-accessibility-mods
    ```
 
-2. Generate the translations. If you skip this step, the DLL speaks the mod's own text in English only. The second script requires the game to be installed:
+2. Generate the translations. If you skip this step, the DLL speaks the mod's own text in English only:
    ```
-   python scripts/generate_ui_translations.py
    python scripts/generate_language_files.py
    ```
 
@@ -217,15 +239,12 @@ Copy the following files to your Hades install folder's `x64/` directory (e.g. `
 - `Tolk.dll` — screen reader abstraction library (not included in the repo; obtain from the [Tolk project](https://github.com/ndarilek/tolk) or a previous release)
 - `nvdaControllerClient64.dll` — NVDA screen reader client (obtain from [NVDA](https://www.nvaccess.org/) or a previous release)
 
-Translations are compiled into the DLL, and voice line text is read from the game's own subtitle files, so there is nothing else to copy.
+Translations are compiled into the DLL, and game text and voice line text are read from the game's own files, so there is nothing else to copy.
 
 ### Other Build Scripts
 
 - **`scripts/generate_embedded_mods.py`** (required before every build) — reads all Lua mod source files and generates `embedded_mods.cpp`, and puts the translations from `languages/` into `embedded_languages.cpp`. You must run this after changing any Lua source or translation before building the DLL, otherwise the DLL will contain stale mod code. This is required for both English and non-English builds.
-- **`scripts/generate_language_files.py`** (required for non-English) — generates `languages/{lang}.lua` files for 10 supported languages by combining game text translations with manual UI string translations. Run `generate_embedded_mods.py` afterwards to put them in the DLL. Requires the game to be installed (reads HelpText SJSON from the game directory).
-- **`scripts/generate_ui_translations.py`** (required for non-English) — generates the manual translation JSON files consumed by `generate_language_files.py`. Run this after adding or changing UI strings (menu names, labels, NPC names, etc.) that need translation. Not used at runtime.
-- **`scripts/parse_game_text.py`** (developer tool) — updates hardcoded boon/item descriptions in the Lua mods with authoritative game text from HelpText.en.sjson. Run this after adding new hardcoded descriptions or changing existing ones to ensure they match the game's data. Run with `--apply` to modify files in-place.
-- **`scripts/generate_helptext.py`** (developer tool, for the engine-level menus) — generates `src/cpp/embedded_helptext.cpp`, a compact id→on-screen-text map parsed from the game's `HelpText.en.sjson`. The native engine-menu reader uses it to resolve settings whose displayed wording differs from their internal name (e.g. the "God Mode" toggle). The generated file is checked in, so this only needs to run when the game's menu text changes. Requires the game to be installed.
+- **`scripts/generate_language_files.py`** (required for non-English) — checks the translations in `scripts/ui_translations/` and generates `languages/{lang}.lua` for the 10 supported languages. These cover only the mod's own wording; names and descriptions of things in the game are read from the game's files while it runs. After changing a string in `ZLocalizationCore.lua`, update the translation files, run this, then run `generate_embedded_mods.py`.
 
 ### Debug Keys
 

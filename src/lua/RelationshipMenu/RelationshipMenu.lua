@@ -59,37 +59,37 @@ function OpenRelationshipMenu(usee)
 end
 
 local giftNPCNames = {
-    {["key"] = "NPC_Cerberus_01", ["value"] = "Cerberus"},
-    {["key"] = "NPC_Achilles_01", ["value"] = "Achilles"},
-    {["key"] = "NPC_Nyx_01", ["value"] = "Nyx"},
-    {["key"] = "NPC_Thanatos_01", ["value"] = "Thanatos"},
-    {["key"] = "NPC_Charon_01", ["value"] = "Charon"},
-    {["key"] = "NPC_Hypnos_01", ["value"] = "Hypnos"},
-    {["key"] = "NPC_FurySister_01", ["value"] = "Meg"},
-    {["key"] = "NPC_Orpheus_01", ["value"] = "Orpheus"},
-    {["key"] = "NPC_Dusa_01", ["value"] = "Dusa"},
-    {["key"] = "NPC_Skelly_01", ["value"] = "Skelly"},
-    {["key"] = "ZeusUpgrade", ["value"] = "Zeus"},
-    {["key"] = "PoseidonUpgrade", ["value"] = "Poseidon"},
-    {["key"] = "AthenaUpgrade", ["value"] = "Athena"},
-    {["key"] = "AphroditeUpgrade", ["value"] = "Aphrodite"},
-    {["key"] = "AresUpgrade", ["value"] = "Ares"},
-    {["key"] = "ArtemisUpgrade", ["value"] = "Artemis"},
-    {["key"] = "DionysusUpgrade", ["value"] = "Dionysus"},
-    {["key"] = "HermesUpgrade", ["value"] = "Hermes"},
-    {["key"] = "DemeterUpgrade", ["value"] = "Demeter"},
-    {["key"] = "TrialUpgrade", ["value"] = "Chaos"},
-    {["key"] = "NPC_Sisyphus_01", ["value"] = "Sisyphus"},
-    {["key"] = "NPC_Eurydice_01", ["value"] = "Eurydice"},
-    {["key"] = "NPC_Patroclus_01", ["value"] = "Patroclus"},
-    {["key"] = "NPC_Persephone_Home_01", ["value"] = "Persephone"},
-    {["key"] = "NPC_Hades_01", ["value"] = "Hades"},
+    "NPC_Cerberus_01",
+    "NPC_Achilles_01",
+    "NPC_Nyx_01",
+    "NPC_Thanatos_01",
+    "NPC_Charon_01",
+    "NPC_Hypnos_01",
+    "NPC_FurySister_01",
+    "NPC_Orpheus_01",
+    "NPC_Dusa_01",
+    "NPC_Skelly_01",
+    "ZeusUpgrade",
+    "PoseidonUpgrade",
+    "AthenaUpgrade",
+    "AphroditeUpgrade",
+    "AresUpgrade",
+    "ArtemisUpgrade",
+    "DionysusUpgrade",
+    "HermesUpgrade",
+    "DemeterUpgrade",
+    "TrialUpgrade",
+    "NPC_Sisyphus_01",
+    "NPC_Eurydice_01",
+    "NPC_Patroclus_01",
+    "NPC_Persephone_Home_01",
+    "NPC_Hades_01",
 }
 
 function NumNPCWithHearts()
-    num = 0
-    for k, v in pairs(giftNPCNames) do
-        if GetGiftLevel(v["key"]) > 0 and GetMaxGiftLevel(v["key"]) > 0 then
+    local num = 0
+    for _, npcName in ipairs(giftNPCNames) do
+        if GetGiftLevel(npcName) > 0 and GetMaxGiftLevel(npcName) > 0 then
             num = num + 1
         end
     end
@@ -98,7 +98,7 @@ end
 
 function OnRelationshipItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
-    local speech = button.displayText or "Unknown"
+    local speech = button.displayText or ""
     _Log("[NAV] RelationshipMenu item: " .. speech)
     TolkSilence()
     TolkSpeak(speech)
@@ -145,42 +145,24 @@ function CreateRelationshipText(screen)
         curY = curY + yIncrement
     end
 
-    for k, v in pairs(giftNPCNames) do
-        npcName = v["key"]
-        displayName = v["value"]
-        numHearts = GetGiftLevel(npcName)
-        maxHearts = GetMaxGiftLevel(npcName)
+    for _, npcName in ipairs(giftNPCNames) do
+        local numHearts = GetGiftLevel(npcName)
+        local maxHearts = GetMaxGiftLevel(npcName)
         if numHearts > 0 and maxHearts > 0 then
-            requiredResourceAmount = GetNextGiftResourceQuantity(npcName)
-            if requiredResourceAmount == 1 then
-                requiredResource = "nectar"
-                if GiftData[npcName][numHearts + 1] and GiftData[npcName][numHearts + 1].RequiredResource == "SuperGiftPoints" then
-                    requiredResource = "ambrosia"
+            local displayText = GameTextName(npcName) .. ": "
+            if IsGiftBarCompletelyUnlocked(npcName) then
+                displayText = displayText .. string.format(UIStrings.HeartsOfFmt, numHearts, maxHearts)
+                if numHearts == maxHearts then
+                    displayText = displayText .. ", " .. GameTextName("MaxedRelationship")
+                else
+                    local nextGift = GiftData[npcName][numHearts + 1]
+                    local resource = nextGift and nextGift.RequiredResource or "GiftPoints"
+                    displayText = displayText .. ", " .. string.format(UIStrings.NextGiftFmt, GameResourceAmount(resource, GetNextGiftResourceQuantity(npcName)))
                 end
             else
-                requiredResource = requiredResourceAmount .. " nectar"
-                if GiftData[npcName][numHearts + 1] and GiftData[npcName][numHearts + 1].RequiredResource == "SuperGiftPoints" then
-                    requiredResource = requiredResourceAmount .. " ambrosia"
-                end
-            end
-            completelyUnlocked = IsGiftBarCompletelyUnlocked( npcName )
-            lockedLevel = GetLockedLevel(npcName)
-            displayText = displayName .. ": " .. numHearts
-            if completelyUnlocked then
-                displayText = displayText .. "/" .. maxHearts
-            end
-            displayText = displayText .. " heart"
-            if (completelyUnlocked and maxHearts > 1) or numHearts > 1 then
-                displayText = displayText .. "s"
-            end
-            if not completelyUnlocked and numHearts == lockedLevel - 1 then
-                displayText = displayText .. ", locked"
-            end
-            if completelyUnlocked then
-                if numHearts == maxHearts then
-                    displayText = displayText .. ", forged bond"
-                else
-                    displayText = displayText .. ", requires " .. requiredResource
+                displayText = displayText .. string.format(UIStrings.HeartsFmt, numHearts)
+                if numHearts == GetLockedLevel(npcName) - 1 then
+                    displayText = displayText .. ", " .. UIStrings.Locked
                 end
             end
             addLine(displayText)

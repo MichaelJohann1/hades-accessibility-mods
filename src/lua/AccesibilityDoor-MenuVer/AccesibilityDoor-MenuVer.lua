@@ -74,28 +74,6 @@ function OpenAssesDoorShowerMenu(doors)
 	HandleScreenInput( screen )
 
 end
-local nameToPreviewName = {
-    ["HermesUpgrade"] = "Hermes",
-    ["HermesUpgrade (Infernal Gate)"] = "Hermes (Infernal Gate)",
-    ["RoomRewardMetaPoint"] = "Darkness",
-    ["Gem"] = "Gemstones",
-    ["LockKey"] = "Chthonic Key",
-    ["Gift"] = "Nectar",
-    ["RoomRewardMaxHealth"] = "Centaur Heart",
-    ["RoomRewardMaxHealth (Infernal Gate)"] = "Centaur Heart (Infernal Gate)",
-    ["StackUpgrade"] = "Pom of Power",
-    ["StackUpgrade (Infernal Gate)"] = "pom of Power (Infernal Gate)",
-    ["WeaponUpgrade"] = "Daedalus Hammer",
-    ["RoomRewardMoney"] = "Obols",
-    ["RoomRewardMoney (Infernal Gate)"] = "Obols (Infernal Gate)",
-    ["SuperLockKey"] = "Titan Blood",
-    ["Shop"] = "Charon's Shop",
-    ["SuperGem"] = "Diamond",
- 	["SuperGift"] = "Ambrosia",
-    ["Story"] = "NPC Room",
-    ["TrialUpgrade"] = "Chaos Gate",
-    ["TrialUpgrade (Infernal Gate)"] = "Chaos Gate (Infernal Gate)",
-}
 function CreateAssesDoorButtons(screen, doors)
     local xPos = 960
     local startY = 435
@@ -111,7 +89,7 @@ function CreateAssesDoorButtons(screen, doors)
     })
     CreateTextBox({
         Id = components.statsTextBacking.Id,
-        Text = "Health: " .. ((CurrentRun and CurrentRun.Hero and CurrentRun.Hero.Health) or 0) .. "/" .. ((CurrentRun and CurrentRun.Hero and CurrentRun.Hero.MaxHealth) or 0),
+        Text = string.format(UIStrings.HealthOfFmt, CurrentRun.Hero.Health or 0, CurrentRun.Hero.MaxHealth or 0),
         FontSize = 24,
         Width = 360,
         OffsetX = 0,
@@ -125,7 +103,7 @@ function CreateAssesDoorButtons(screen, doors)
     curY = curY + yIncrement
     CreateTextBox({
         Id = components.statsTextBacking.Id,
-        Text = "Obols: " .. ((CurrentRun or {Money = 0}).Money or 0),
+        Text = GameResourceAmount("Money", CurrentRun.Money or 0),
         FontSize = 24,
         Width = 360,
         OffsetX = 0,
@@ -148,30 +126,24 @@ function CreateAssesDoorButtons(screen, doors)
             end
         end
         if showDoor then
-            local displayText = ""
+            local displayText = getDoorSound(door, false)
             if door.Room.ChosenRewardType == "Devotion" then
-                displayText = displayText .. getDoorSound(door, false) .. " "
-                displayText = displayText .. getDoorSound(door, true)
-            else
-                displayText = displayText .. getDoorSound(door, false)
+                displayText = displayText .. " " .. getDoorSound(door, true)
             end
-            displayText = nameToPreviewName[displayText] or displayText
-            local args = {RoomData = door.Room}
-            local rewardOverrides = args.RoomData.RewardOverrides or {}
-            local encounterData = args.RoomData.Encounter or {}
-            local previewIcon = rewardOverrides.RewardPreviewIcon or encounterData.RewardPreviewIcon or args.RoomData.RewardPreviewIcon
-            if previewIcon ~= nil and string.find(previewIcon, "Elite") then
-                if previewIcon == "RoomElitePreview4" then
-                    displayText = displayText .. " (Boss)"
-                elseif previewIcon == "RoomElitePreview2" then
-                    displayText = displayText .. " (Mini-Boss)"
-                elseif previewIcon == "RoomElitePreview3" then
-                    if not string.find(displayText, "(Infernal Gate)")  then
-                        displayText = displayText .. " (Infernal Gate)"
-                    end
-                else
-                    displayText = displayText .. " (Elite)"
-                end
+            local roomData = door.Room
+            local previewIcon = (roomData.RewardOverrides or {}).RewardPreviewIcon or (roomData.Encounter or {}).RewardPreviewIcon or roomData.RewardPreviewIcon
+            local kind = nil
+            if previewIcon == "RoomElitePreview4" then
+                kind = GameTextName("Boss")
+            elseif previewIcon == "RoomElitePreview2" then
+                kind = UIStrings.MiniBoss
+            elseif previewIcon == "RoomElitePreview3" or door.Name == "ShrinePointDoor" then
+                kind = GameTextName("ShrinePointGate")
+            elseif previewIcon ~= nil and string.find(previewIcon, "Elite") then
+                kind = GameTextName("HealthBarElite")
+            end
+            if kind then
+                displayText = displayText .. " (" .. kind .. ")"
             end
             local buttonKey = "AssesResourceMenuButton" .. k .. displayText
     
@@ -215,7 +187,7 @@ end
 function OnDoorItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
     if _doorJustOpened then _doorJustOpened = false return end
-    local speech = button.displayText or "Unknown"
+    local speech = button.displayText or ""
     _Log("[NAV] DoorMenu item: " .. speech)
     TolkSilence()
     TolkSpeak(speech)
@@ -242,42 +214,25 @@ function doDefaultSound(door)
     Teleport({ Id = CurrentRun.Hero.ObjectId, DestinationId = door.ObjectId })
 end
 
+-- What is behind a door, in words. devotionSlot: the second god of a Trial of the Gods.
 function getDoorSound(door, devotionSlot)
     local room = door.Room
-    if not room then return "Unknown" end
-    if room.Name == "FinalBossExitDoor" or room.Name == "E_Intro" then
-        return "Greece"
+    if not room then return "" end
+    local biome = ({ A = "Tartarus", B = "Asphodel", C = "Elysium", D = "Styx", E = "Surface" })[room.Name:match("^(%u)_Intro")]
+    if room.Name == "FinalBossExitDoor" then
+        return GameTextName("Surface")
     elseif room.NextRoomSet and room.Name:find("D_Boss", 1, true) ~= 1 then
-        return "Stairway"
-    elseif room.Name:find("_Intro", 1, true) ~= nil then
-        return "Next Biome"
-    elseif HasHeroTraitValue("HiddenRoomReward") then
-        return "Enshrouded"
-    elseif room.ChosenRewardType == nil then
-        return "Enshrouded"
+        return UIStrings.Stairway
+    elseif biome then
+        return GameTextName(biome)
+    elseif HasHeroTraitValue("HiddenRoomReward") or room.ChosenRewardType == nil then
+        return GameTextName("ChaosCurseHiddenRoomReward")
+    elseif door.Name == "SecretDoor" then
+        return GameTextName("HealthGate")
     elseif room.ChosenRewardType == "Boon" and room.ForceLootName then
-        if LootData[room.ForceLootName].DoorIcon ~= nil then
-            local godName = LootData[room.ForceLootName].DoorIcon:sub(11, -1)
-            godName = godName:gsub("Isometric", "")
-            godName = godName:gsub("Base", "Zeus")
-if door.Name == "ShrinePointDoor" then
-godName = godName .. " (Infernal Gate)"
-end
-            return godName
-        end
+        return GameObjectName(room.ForceLootName)
     elseif room.ChosenRewardType == "Devotion" then
-        local devotionLootName = room.Encounter.LootAName
-        if devotionSlot == true then
-            devotionLootName = room.Encounter.LootBName
-        end
-        devotionLootName = devotionLootName:gsub("Progress", ""):gsub("Drop", ""):gsub("Run", ""):gsub("Upgrade", "")
-        return devotionLootName
-    else
-        local resourceName =  room.ChosenRewardType:gsub("Progress", ""):gsub("Drop", ""):gsub("Run", "")
-if door.Name == "ShrinePointDoor" then
-resourceName  = resourceName .. " (Infernal Gate)"
-end
-        return resourceName
+        return GameObjectName(devotionSlot and room.Encounter.LootBName or room.Encounter.LootAName)
     end
+    return GameObjectName(room.ChosenRewardType)
 end
-

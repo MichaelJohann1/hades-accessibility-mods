@@ -76,29 +76,9 @@ function OpenStoreMenu(items)
 
 end
 
-local nameToPreviewName = {
-    ["HermesUpgrade"] = "Hermes",
-    ["MetaPoint"] = "25 Darkness",
-    ["Gem"] = "20 Gemstones",
-    ["LockKey"] = "Chthonic Key",
-    ["Gift"] = "Nectar",
-    ["RoomRewardMaxHealth"] = "Centaur Heart",
-    ["StackUpgrade"] = "Pom of Power",
-    ["StackUpgradeRare"] = "Double Pom of Power",
-    ["WeaponUpgrade"] = "Daedalus Hammer",
-    ["ChaosWeaponUpgrade"] = "Anvil of Fates",
-    ["RoomRewardMoney"] = "Obols",
-    ["SuperLockKey"] = "Titan Blood",
-    ["SuperGem"] = "Diamond",
- 	["SuperGift"] = "Ambrosia",
-    ["BlindBoxLoot"] = "Random God Boon",
-    ["RoomRewardHeal"] = "Food",
-    ["RandomStack"] = "Pom Slice",
-}
-
 function OnStoreItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
-    local speech = button.displayText or "Unknown"
+    local speech = button.displayText or ""
     _Log("[NAV] StoreMenu item: " .. speech)
     TolkSilence()
     TolkSpeak(speech)
@@ -119,7 +99,7 @@ function CreateItemButtons(screen, items)
     })
     CreateTextBox({
         Id = components.statsTextBacking.Id,
-        Text = "Health: " .. (CurrentRun.Hero.Health or 0) .. "/" .. (CurrentRun.Hero.MaxHealth or 0),
+        Text = string.format(UIStrings.HealthOfFmt, CurrentRun.Hero.Health or 0, CurrentRun.Hero.MaxHealth or 0),
         FontSize = 24,
         Width = 360,
         OffsetX = 0,
@@ -133,7 +113,7 @@ function CreateItemButtons(screen, items)
     curY = curY + yIncrement
     CreateTextBox({
         Id = components.statsTextBacking.Id,
-        Text = "Obols: " .. ((CurrentRun or {Money = 0}).Money or 0),
+        Text = GameResourceAmount("Money", CurrentRun.Money or 0),
         FontSize = 24,
         Width = 360,
         OffsetX = 0,
@@ -161,12 +141,12 @@ function CreateItemButtons(screen, items)
             components[buttonKey].item = item
             components[buttonKey].OnPressedFunctionName = "MoveToItem"
             components[buttonKey].OnMouseOverFunctionName = "OnStoreItemMouseOver"
-            displayText = nameToPreviewName[displayText:gsub("Drop", ""):gsub("StoreReward", "")] or displayText
-            components[buttonKey].displayText = displayText .. ": " .. item.Cost .. " Obols"
+            displayText = GameObjectName(item.Name) .. ": " .. GameResourceAmount("Money", item.Cost)
+            components[buttonKey].displayText = displayText
             AttachLua({ Id = components[buttonKey].Id, Table = components[buttonKey] })
             CreateTextBox({
                 Id =components[buttonKey].Id,
-                Text = displayText .. ": " .. item.Cost .. " Obols",
+                Text = displayText,
                 FontSize = 24,
                 Width = 520,
                 OffsetX = -320,
@@ -282,7 +262,7 @@ ModUtil.WrapBaseFunction("SpawnStoreItemInWorld", function(baseFunc, itemData, k
 		-- Function modification by hllf: Insert next 4 lines
 		name = itemData.Name
 		if itemData.Args ~= nil and itemData.Args.ForceLootName then
-			name = itemData.Args.ForceLootName:gsub("Upgrade", ""):gsub("Drop", "")
+			name = itemData.Args.ForceLootName
 		end
 		-- Function modification by hllf: Modify next line
 		table.insert( CurrentRun.CurrentRoom.Store.SpawnedStoreItems, { ObjectId = spawnedItem.ObjectId, Cost = spawnedItem.Cost, Name = name } )

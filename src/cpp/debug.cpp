@@ -1,12 +1,16 @@
 #include "debug.h"
 #include "embedded_languages.h"
 #include "subtitle_files.h"
+#include "game_text.h"
 #include "logger.h"
 #include "lua_bindings.h"
 #include "path_resolver.h"
 #include "tolk_loader.h"
 #include "xinput_proxy.h"
+#include <shlobj.h>
 #include <fstream>
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "ole32.lib")
 #include <vector>
 #include <string>
 
@@ -262,6 +266,99 @@ void LoadDamageFeedbackState(lua_State* L)
     }
 }
 
+// Tones that can be turned off or on. On unless turned off. Each state is kept in a
+// one-character file next to the DLL and in a Lua global.
+struct ToneSetting {
+    const wchar_t* file;
+    const char* global;
+    bool on;
+};
+
+static ToneSetting s_attackWarnings = { L"\\attack_warnings.flag", "_AttackWarnings", true };
+static ToneSetting s_castTones = { L"\\cast_tones.flag", "_CastTones", true };
+
+static bool ReadToneSetting(const ToneSetting& setting)
+{
+    HANDLE h = CreateFileW((PathResolver::GetInjectedDllDir() + setting.file).c_str(), GENERIC_READ,
+                           FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return true;
+    char value = '1';
+    DWORD bytesRead = 0;
+    ReadFile(h, &value, 1, &bytesRead, nullptr);
+    CloseHandle(h);
+    return value != '0';
+}
+
+static void SaveToneSetting(const ToneSetting& setting)
+{
+    HANDLE h = CreateFileW((PathResolver::GetInjectedDllDir() + setting.file).c_str(), GENERIC_WRITE,
+                           0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return;
+    char value = setting.on ? '1' : '0';
+    DWORD written = 0;
+    WriteFile(h, &value, 1, &written, nullptr);
+    CloseHandle(h);
+}
+
+static void SetToneGlobal(lua_State* L, const ToneSetting& setting)
+{
+    int savedTop = lua.gettop(L);
+    __try {
+        lua.pushboolean(L, setting.on ? 1 : 0);
+        lua.setglobal(L, setting.global);
+    } __except(EXCEPTION_EXECUTE_HANDLER) {
+        Log::Warn("[TONES] Setting %s crashed: 0x%08X", setting.global, GetExceptionCode());
+        lua.settop(L, savedTop);
+    }
+}
+
+static void ToggleTone(lua_State* L, ToneSetting& setting)
+{
+    setting.on = !setting.on;
+    SetToneGlobal(L, setting);
+    SaveToneSetting(setting);
+    Log::Info("[TONES] %s: %s", setting.global, setting.on ? "on" : "off");
+}
+
+// Backslash: attack warnings (R3 on controller). Ctrl+backslash: cast tones.
+void CheckToneToggles(lua_State* L)
+{
+    static bool keyWasDown = false;
+    static bool r3WasDown = false;
+
+    // With Shift held, backslash is the damage feedback key
+    bool keyDown = (GetAsyncKeyState(VK_OEM_5) & 0x8000) != 0;
+    bool pressed = keyDown && !keyWasDown && !(GetAsyncKeyState(VK_SHIFT) & 0x8000);
+    keyWasDown = keyDown;
+    bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+
+    bool r3Down = (XInputProxy::GetButtons() & 0x0080) != 0; // XINPUT_GAMEPAD_RIGHT_THUMB
+    bool r3Pressed = r3Down && !r3WasDown;
+    r3WasDown = r3Down;
+
+    const wchar_t* msg = nullptr;
+    if (pressed && ctrl) {
+        ToggleTone(L, s_castTones);
+        msg = s_castTones.on
+            ? GetUIString(L, "CastTonesOn", L"Cast tones on")
+            : GetUIString(L, "CastTonesOff", L"Cast tones off");
+    } else if (pressed || r3Pressed) {
+        ToggleTone(L, s_attackWarnings);
+        msg = s_attackWarnings.on
+            ? GetUIString(L, "AttackWarningsOn", L"Attack warning tones on")
+            : GetUIString(L, "AttackWarningsOff", L"Attack warning tones off");
+    }
+    if (msg) TolkLoader::Output(msg, true);
+}
+
+void LoadToneSettings(lua_State* L)
+{
+    for (ToneSetting* setting : { &s_attackWarnings, &s_castTones }) {
+        setting->on = ReadToneSetting(*setting);
+        SetToneGlobal(L, *setting);
+    }
+}
+
 // ==================== Language auto-detection ====================
 // Auto-detects language from game's Profile.sjson on first load.
 // Loads external language .lua files from <dll_dir>/languages/<code>.lua.
@@ -327,12 +424,12 @@ static int FindLangIndex(const char* code)
 // Returns language code (e.g. "fr") or empty string if detection fails.
 static std::string DetectGameLanguage()
 {
-    // Build save path: %USERPROFILE%/Documents/Saved Games/Hades/
-    wchar_t userProfile[MAX_PATH] = {};
-    DWORD len = GetEnvironmentVariableW(L"USERPROFILE", userProfile, MAX_PATH);
-    if (len == 0 || len >= MAX_PATH) return "";
-
-    std::wstring saveDir = std::wstring(userProfile) + L"\\Documents\\Saved Games\\Hades\\";
+    // Ask Windows for the folder, as the game does: Documents may have been moved, e.g. to OneDrive
+    PWSTR documents = nullptr;
+    const HRESULT found = SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &documents);
+    const std::wstring saveDir = SUCCEEDED(found) ? std::wstring(documents) + L"\\Saved Games\\Hades\\" : L"";
+    CoTaskMemFree(documents);
+    if (saveDir.empty()) return "";
 
     // Read activeProfile to determine which profile number
     std::wstring activeProfilePath = saveDir + L"activeProfile";
@@ -527,15 +624,15 @@ const char* GetCurrentLanguage()
     return s_supportedLanguages[s_currentLangIndex].code;
 }
 
-// Inner SEH-protected subtitle chunk loader (no C++ objects — avoids C2712)
-static bool TryLoadSubtitleChunk(lua_State* L, const char* data, size_t size, const char* langCode)
+// Inner SEH-protected loader for game text and subtitles (no C++ objects — avoids C2712)
+static bool TryLoadTextChunk(lua_State* L, const std::string& chunk, const char* chunkName, const char* langCode)
 {
     int savedTop = lua.gettop(L);
     __try {
-        int loadResult = lua.loadbufferx(L, data, size, "@subtitles", nullptr);
+        int loadResult = lua.loadbufferx(L, chunk.data(), chunk.size(), chunkName, nullptr);
         if (loadResult != 0) {
             const char* err = lua.tolstring(L, -1, nullptr);
-            Log::Warn("[SUBTITLE] Failed to load subtitles: %s", err ? err : "unknown");
+            Log::Warn("[TEXT] Failed to load %s: %s", chunkName, err ? err : "unknown");
             lua_pop(L, 1);
             return false;
         }
@@ -543,15 +640,15 @@ static bool TryLoadSubtitleChunk(lua_State* L, const char* data, size_t size, co
         int callResult = lua.pcallk(L, 0, 0, 0, 0, nullptr);
         if (callResult != 0) {
             const char* err = lua.tolstring(L, -1, nullptr);
-            Log::Warn("[SUBTITLE] Failed to execute subtitles: %s", err ? err : "unknown");
+            Log::Warn("[TEXT] Failed to execute %s: %s", chunkName, err ? err : "unknown");
             lua_pop(L, 1);
             return false;
         }
 
-        Log::Info("[SUBTITLE] Loaded subtitle data for language: %s (%zu bytes)", langCode, size);
+        Log::Info("[TEXT] Loaded %s for language: %s (%zu bytes)", chunkName, langCode, chunk.size());
         return true;
     } __except(EXCEPTION_EXECUTE_HANDLER) {
-        Log::Warn("[SUBTITLE] LoadSubtitleData crashed: 0x%08X", GetExceptionCode());
+        Log::Warn("[TEXT] Loading %s crashed: 0x%08X", chunkName, GetExceptionCode());
         lua.settop(L, savedTop);
         return false;
     }
@@ -575,7 +672,20 @@ void LoadSubtitleData(lua_State* L)
         }
         Log::Info("[SUBTITLE] Read %d lines from the game's subtitle files", count);
     }
-    TryLoadSubtitleChunk(L, s_lua.data(), s_lua.size(), code);
+    TryLoadTextChunk(L, s_lua, "@subtitles", code);
+}
+
+void LoadGameText(lua_State* L)
+{
+    const char* code = s_supportedLanguages[s_currentLangIndex].code;
+    const std::wstring dir = PathResolver::GetGameRootDir() + L"\\Content\\Game\\Text";
+    const int count = GameText::Load(dir, code);
+    if (count == 0) {
+        Log::Warn("[TEXT] No text files in %ls", dir.c_str());
+        return;
+    }
+    Log::Info("[TEXT] %d entries of game text", count);
+    TryLoadTextChunk(L, GameText::Lua(), "@gametext", code);
 }
 
 // Keyboard input source detection for TraitTray accessibility.

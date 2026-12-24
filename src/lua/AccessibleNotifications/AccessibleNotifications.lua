@@ -59,279 +59,30 @@ local function StripFormatting(text)
     return text
 end
 
-local function SafeGetDisplayName(key)
-    if not key or key == "" then return "" end
-    local ok, result = pcall(GetDisplayName, { Text = key })
-    if ok and result and result ~= "" and result ~= key then
-        return StripFormatting(result)
-    end
-    return ""
+-- Biome titles are in capitals on the banner. These ids have the plain names.
+local LocationNameIds = {
+    Location_Tartarus = "Tartarus",
+    Location_Asphodel = "Asphodel",
+    Location_Elysium = "Elysium",
+    Location_Styx = "Styx",
+    Location_Surface = "Surface",
+}
+
+-- Who is speaking.
+local function SpeakerName(id)
+    return GameCharacterName(id) or ""
 end
 
--- Hardcoded NPC dialog choice display names (GetDisplayName can't always resolve these)
-ChoiceDisplayNames = {
-    -- Sisyphus choices
-    ["ChoiceText_Healing"] = "Health Restoration",
-    ["ChoiceText_Darkness"] = "Darkness",
-    ["ChoiceText_Money"] = "Obols",
-    -- Patroclus choices
-    ["ChoiceText_BuffExtraChance"] = "Restore Death Defiance",
-    ["ChoiceText_BuffExtraChanceReplenish"] = "Restore Death Defiance",
-    ["ChoiceText_BuffHealing"] = "Healing after each Encounter",
-    ["ChoiceText_BuffWeapon"] = "Temporary Weapon Buff",
-    -- Eurydice choices
-    ["ChoiceText_BuffSlottedBoonRarity"] = "Upgrade a random Boon to a higher rarity",
-    ["ChoiceText_BuffMegaPom"] = "Level up several random Boons",
-    ["ChoiceText_BuffFutureBoonRarity"] = "Next Boon has improved rarity",
-}
+-- "Pom Porridge. An Underworld delicacy; ..." for a choice in a conversation. The
+-- icon in the choice's text is the id of its tooltip.
+local function ChoiceSpeech(id)
+    local name = (GameTextName(id) or id):gsub("%s*[%[%]]%s*", "")
+    local desc = GameTextDescription((GameTextNames[id] or ""):match("{!Icons%.(Buff[%w_]+)}"))
+    return desc and name .. ". " .. desc or name
+end
 
--- Location display names (fallbacks when GetDisplayName can't resolve)
-LocationDisplayNames = {
-    ["Location_Tartarus"] = "Tartarus",
-    ["Location_Asphodel"] = "Asphodel",
-    ["Location_Elysium"] = "Elysium",
-    ["Location_Styx"] = "Temple of Styx",
-    ["Location_Home"] = "House of Hades",
-    ["DeathMessage"] = "Death",
-    ["OutroDeathMessageAlt"] = "Death",
-    ["DevotionMessage"] = "Trial of the Gods",
-    ["BiomeClearedMessage"] = "Biome Cleared",
-    ["ThanatosMessage"] = "Thanatos",
-    ["Location_Surface"] = "The Surface",
-}
-
--- Weapon display names for equip announcements
-WeaponDisplayNames = {
-    ["SwordWeapon"] = "Stygian Blade",
-    ["BowWeapon"] = "Heart-Seeking Bow",
-    ["SpearWeapon"] = "Eternal Spear",
-    ["ShieldWeapon"] = "Shield of Chaos",
-    ["FistWeapon"] = "Twin Fists of Malphon",
-    ["GunWeapon"] = "Adamant Rail",
-}
-
--- Keepsake display names for equip announcements
-KeepsakeDisplayNames = {
-    ["CerberusKeepsake"] = "Old Spiked Collar",
-    ["AchillesKeepsake"] = "Myrmidon Bracer",
-    ["NyxKeepsake"] = "Black Shawl",
-    ["ThanatosKeepsake"] = "Pierced Butterfly",
-    ["ChronKeepsake"] = "Bone Hourglass",
-    ["HypnosKeepsake"] = "Chthonic Coin Purse",
-    ["MegKeepsake"] = "Skull Earring",
-    ["OrpheusKeepsake"] = "Distant Memory",
-    ["DusaKeepsake"] = "Harpy Feather Duster",
-    ["SkellyKeepsake"] = "Lucky Tooth",
-    ["SisyphusKeepsake"] = "Shattered Shackle",
-    ["EurydiceKeepsake"] = "Evergreen Acorn",
-    ["PatroclusKeepsake"] = "Broken Spearpoint",
-    ["ZeusKeepsake"] = "Thunder Signet",
-    ["PoseidonKeepsake"] = "Conch Shell",
-    ["AthenaKeepsake"] = "Owl Pendant",
-    ["AresKeepsake"] = "Blood-Filled Vial",
-    ["AphroditeKeepsake"] = "Eternal Rose",
-    ["ArtemisKeepsake"] = "Adamant Arrowhead",
-    ["DionysusKeepsake"] = "Overflowing Cup",
-    ["HermesKeepsake"] = "Lambent Plume",
-    ["DemeterKeepsake"] = "Frostbitten Horn",
-    ["ChaosKeepsake"] = "Cosmic Egg",
-    ["HadesKeepsake"] = "Sigil of the Dead",
-    ["ReincarnationTrait"] = "Lucky Tooth",
-    -- Companions
-    ["FurySummonTrait"] = "Battie",
-    ["AntosSummonTrait"] = "Rib",
-    ["NpcSummonTrait_Thanatos"] = "Mort",
-    ["NpcSummonTrait_Sisyphus"] = "Shady",
-    ["NpcSummonTrait_Achilles"] = "Antos",
-    ["NpcSummonTrait_Dusa"] = "Fidi",
-}
-
--- Hardcoded weapon tutorial objective descriptions
--- The game uses {A2} = Attack, {A3} = Special, {RL} = Reload input symbols
-ObjectiveDescriptions = {
-    -- Sword (Stygian Blade)
-    ["SwordWeapon"] = "Press Attack to Strike",
-    ["SwordParry"] = "Press Special to Nova Smash",
-    ["SwordWeaponDash"] = "Press Attack while Dashing to Blink Strike",
-    -- Sword (Aspect of Arthur)
-    ["SwordWeaponArthur"] = "Press Attack for Heavy Slash",
-    ["ConsecrationField"] = "Press Special to create Hallowed Ground",
-    -- Spear (Eternal Spear)
-    ["SpearWeapon"] = "Press Attack to Strike",
-    ["SpearWeaponSpin"] = "Hold then Release Attack to Spin Attack",
-    ["SpearWeaponThrow"] = "Press Special to Skewer and Recall",
-    ["SpearWeaponDash"] = "Press Attack while Dashing to Blink Strike",
-    ["SpearWeaponThrowTeleport"] = "Hold Special to Skewer and Raging Rush",
-    ["SpearThrowRegularRetrieve"] = "After Throwing, Press Attack to Recall",
-    ["SpearWeaponThrowSingle"] = "Press Special for Crackling Skewer",
-    ["SpearWeaponSpinRanged"] = "Hold then Release Attack for Serpent Slash",
-    -- Shield (Shield of Chaos)
-    ["ShieldWeapon"] = "Press Attack to Bash",
-    ["ShieldWeaponRush"] = "Hold Attack to Defend, Release to Bull Rush",
-    ["ShieldThrow"] = "Press Special to Throw",
-    ["ShieldWeaponDash"] = "Press Attack while Dashing to Blink Strike",
-    ["ShieldGrind"] = "Press Special to Throw and Recall",
-    ["ShieldRushAndThrow"] = "Bull Rush, then Special to Multi-Throw",
-    -- Shield (Aspect of Beowulf)
-    ["BeowulfAttack"] = "Press Attack for Dragon Rush",
-    ["BeowulfSpecial"] = "Press Special to load Cast into shield",
-    ["BeowulfTackle"] = "Hold Attack to Defend, Release to tackle",
-    -- Bow (Heart-Seeking Bow)
-    ["BowWeapon"] = "Hold Attack to Fire",
-    ["BowSplitShot"] = "Press Special to Volley Fire",
-    ["PerfectCharge"] = "Release Attack while Flashing to Power Shot",
-    ["BowWeaponDash"] = "Press Attack while Dashing to Blink Strike",
-    ["LoadAmmoApplicator"] = "Hold Special to load Cast into arrow",
-    -- Gun (Adamant Rail)
-    ["GunWeapon"] = "Hold Attack to Fire",
-    ["GunWeaponManualReload"] = "Press Reload to Reload",
-    ["GunGrenadeToss"] = "Hold then Release Special to Bombard",
-    ["GunWeaponDash"] = "Press Attack while Dashing to Blink Strike",
-    ["ManualReload"] = "Press Reload to Reload",
-    ["GunEmpower"] = "Reload after emptying clip for bonus damage",
-    ["GunGrenadeLucifer"] = "Hold then Release Special for Hellfire",
-    ["GunGrenadeLuciferBlast"] = "Detonate Hellfire with Attack",
-    ["GunWeaponActiveReload"] = "Press Reload while flashing for Empowered Shot",
-    -- Fists (Twin Fists)
-    ["FistWeapon"] = "Hold Attack to Pummel",
-    ["FistWeaponSpecial"] = "Press Special for Rising Cutter",
-    ["FistWeaponDash"] = "Press Attack while Dashing to Dash Strike",
-    ["FistWeaponSpecialDash"] = "Press Special while Dashing to Dash Upper",
-    ["FistWeaponFistWeave"] = "Land 5 Strikes then Press Special for Giga Cutter",
-    ["FistSpecialVacuum"] = "Hold Special to Vacuum",
-    -- Fists (Aspect of Gilgamesh)
-    ["FistWeaponGilgamesh"] = "Press Attack for Maim Strike",
-    ["RushWeaponGilgamesh"] = "Dash for Dash Strike with Maim",
-    ["FistDetonationWeapon"] = "Special to Detonate Maim",
-    -- General
-    ["EXMove"] = "Press Attack and Special together for EX Move",
-    ["SuperMove"] = "Press the Call button for Aid",
-    ["BuildSuper"] = "Build your God Gauge to use Aid",
-    ["ModifiedRush"] = "Dash with special ability active",
-    ["ModifiedRanged"] = "Cast with special ability active",
-}
-
--- Keepsake internal names to display names (for gift received notifications)
--- These map TraitData keys to friendly keepsake names
-KeepsakeGiftNames = {
-    -- God keepsakes
-    ["ZeusKeepsake"] = "Thunder Signet",
-    ["PoseidonKeepsake"] = "Conch Shell",
-    ["AthenaKeepsake"] = "Owl Pendant",
-    ["AresKeepsake"] = "Blood-Filled Vial",
-    ["AphroditeKeepsake"] = "Eternal Rose",
-    ["ArtemisKeepsake"] = "Adamant Arrowhead",
-    ["DionysusKeepsake"] = "Overflowing Cup",
-    ["HermesKeepsake"] = "Lambent Plume",
-    ["DemeterKeepsake"] = "Frostbitten Horn",
-    ["ChaosKeepsake"] = "Cosmic Egg",
-    -- House keepsakes
-    ["MaxHealthKeepsakeTrait"] = "Old Spiked Collar",
-    ["DirectionalArmorTrait"] = "Broken Spearpoint",
-    ["ReincarnationTrait"] = "Lucky Tooth",
-    ["CerberusKeepsake"] = "Old Spiked Collar",
-    ["AchillesKeepsake"] = "Myrmidon Bracer",
-    ["NyxKeepsake"] = "Black Shawl",
-    ["ThanatosKeepsake"] = "Pierced Butterfly",
-    ["ChronKeepsake"] = "Bone Hourglass",
-    ["HypnosKeepsake"] = "Chthonic Coin Purse",
-    ["MegKeepsake"] = "Skull Earring",
-    ["OrpheusKeepsake"] = "Distant Memory",
-    ["DusaKeepsake"] = "Harpy Feather Duster",
-    ["SkellyKeepsake"] = "Lucky Tooth",
-    ["SisyphusKeepsake"] = "Shattered Shackle",
-    ["EurydiceKeepsake"] = "Evergreen Acorn",
-    ["PatroclusKeepsake"] = "Broken Spearpoint",
-    ["HadesKeepsake"] = "Sigil of the Dead",
-    -- Companions
-    ["FurySummonTrait"] = "Battie",
-    ["AntosSummonTrait"] = "Rib",
-    ["NpcSummonTrait_Thanatos"] = "Mort",
-    ["NpcSummonTrait_Sisyphus"] = "Shady",
-    ["NpcSummonTrait_Achilles"] = "Antos",
-    ["NpcSummonTrait_Dusa"] = "Fidi",
-}
-
--- NPC display names for keepsake gift and subtitle speaker announcements
-NPCDisplayNames = {
-    -- Main characters
-    ["CharProtag"] = "Zagreus",
-    ["PlayerUnit"] = "Zagreus",
-    ["PlayerUnit_Intro"] = "Zagreus",
-    -- House NPCs
-    ["NPC_Hades_01"] = "Hades",
-    ["NPC_Cerberus_01"] = "Cerberus",
-    ["NPC_Achilles_01"] = "Achilles",
-    ["NPC_Achilles_Story_01"] = "Achilles",
-    ["NPC_Nyx_01"] = "Nyx",
-    ["NPC_Thanatos_01"] = "Thanatos",
-    ["NPC_Charon_01"] = "Charon",
-    ["NPC_Hypnos_01"] = "Hypnos",
-    ["NPC_Megaera_01"] = "Megaera",
-    ["NPC_Orpheus_01"] = "Orpheus",
-    ["NPC_Dusa_01"] = "Dusa",
-    ["NPC_Skelly_01"] = "Skelly",
-    ["SkellyBackstory"] = "Skelly",
-    -- Run NPCs
-    ["NPC_Sisyphus_01"] = "Sisyphus",
-    ["NPC_Eurydice_01"] = "Eurydice",
-    ["NPC_Patroclus_01"] = "Patroclus",
-    ["NPC_Patroclus_Unnamed_01"] = "Patroclus",
-    ["NPC_Bouldy_01"] = "Bouldy",
-    -- Persephone
-    ["NPC_Persephone_01"] = "Persephone",
-    ["NPC_Persephone_Home_01"] = "Persephone",
-    ["NPC_Persephone_Unnamed_01"] = "Persephone",
-    -- Fury Sisters
-    ["NPC_FurySister_01"] = "Megaera",
-    ["NPC_FurySister_02"] = "Alecto",
-    ["NPC_FurySister_03"] = "Tisiphone",
-    -- Bosses / Enemies
-    ["NPC_Theseus_01"] = "Theseus",
-    ["Theseus"] = "Theseus",
-    ["NPC_Asterius_01"] = "Asterius",
-    ["Asterius"] = "Asterius",
-    -- Chaos
-    ["NPC_Chaos_01"] = "Chaos",
-    ["Chaos"] = "Chaos",
-}
-
--- Fish internal names to display names (from voice line comments in FishingData.lua)
-FishDisplayNames = {
-    -- Tartarus (rivers of blood)
-    ["Fish_Tartarus_Common_01"] = "Hellfish",
-    ["Fish_Tartarus_Rare_01"] = "Knucklehead",
-    ["Fish_Tartarus_Legendary_01"] = "Scyllascion",
-    -- Asphodel (lava rivers)
-    ["Fish_Asphodel_Common_01"] = "Slavug",
-    ["Fish_Asphodel_Rare_01"] = "Chrustacean",
-    ["Fish_Asphodel_Legendary_01"] = "Flameater",
-    -- Elysium (clear streams)
-    ["Fish_Elysium_Common_01"] = "Chlam",
-    ["Fish_Elysium_Rare_01"] = "Charp",
-    ["Fish_Elysium_Legendary_01"] = "Seamare",
-    -- Temple of Styx (poisonous pools)
-    ["Fish_Styx_Common_01"] = "Gupp",
-    ["Fish_Styx_Rare_01"] = "Scuffer",
-    ["Fish_Styx_Legendary_01"] = "Stonewhal",
-    -- Chaos (void pools)
-    ["Fish_Chaos_Common_01"] = "Mati",
-    ["Fish_Chaos_Rare_01"] = "Projelly",
-    ["Fish_Chaos_Legendary_01"] = "Voidskate",
-    -- Surface (Greece)
-    ["Fish_Surface_Common_01"] = "Trout",
-    ["Fish_Surface_Rare_01"] = "Bass",
-    ["Fish_Surface_Legendary_01"] = "Sturgeon",
-}
-
--- Fish rarity from internal name
-local function GetFishRarity(fishName)
-    if not fishName then return "" end
-    if fishName:find("Legendary") then return "Legendary"
-    elseif fishName:find("Rare") then return "Rare"
-    elseif fishName:find("Common") then return "Common"
-    end
-    return ""
+local function DamageResistance()
+    return math.floor((1.0 - CalcEasyModeMultiplier(GameState.EasyModeLevel)) * 100 + 0.5)
 end
 
 --------------------------------------------------------------
@@ -370,13 +121,14 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
             if line.Cue and line.Cue ~= "" then
                 local dialogueId = line.Cue:gsub("^/VO/", "")
                 if dialogueId ~= "" then
-                    displayText = SafeGetDisplayName(dialogueId)
+                    local ok, text = pcall(GetDisplayName, { Text = dialogueId })
+                    if ok and text and text ~= dialogueId then displayText = StripFormatting(text) end
                 end
             end
 
             -- Fall back to raw line.Text (works for English, or if Cue is missing)
             if displayText == "" then
-                displayText = SafeGetDisplayName(line.Text)
+                displayText = GameTextName(line.Text) or ""
             end
             if displayText == "" then
                 displayText = StripFormatting(line.Text or "")
@@ -390,10 +142,7 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
                 elseif source then
                     speakerKey = source.Speaker or source.Name or ""
                 end
-                local speakerName = NPCDisplayNames[speakerKey] or SafeGetDisplayName(speakerKey)
-                if speakerName == "" and speakerKey ~= "" then
-                    speakerName = speakerKey
-                end
+                local speakerName = SpeakerName(speakerKey)
 
                 -- Build speech: "Speaker: text"
                 local speech = ""
@@ -418,23 +167,7 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
         local eligibleChoices = {}
         for k, choice in ipairs(line.Choices) do
             if IsTextLineEligible(CurrentRun, choice, line, line) then
-                local choiceKey = choice.ChoiceText
-                local displayName = ""
-                if choiceKey then
-                    displayName = ChoiceDisplayNames[choiceKey] or SafeGetDisplayName(choiceKey)
-                    if displayName == "" then
-                        displayName = choiceKey
-                    end
-                end
-                local descKey = choice.ChoiceDescription
-                local desc = ""
-                if descKey then
-                    desc = SafeGetDisplayName(descKey)
-                end
-                local choiceSpeech = displayName
-                if desc ~= "" then
-                    choiceSpeech = choiceSpeech .. ", " .. desc
-                end
+                local choiceSpeech = ChoiceSpeech(choice.ChoiceText)
                 local n = #choiceTexts + 1
                 choiceTexts[n] = choiceSpeech
                 eligibleChoices[n] = choiceSpeech
@@ -458,7 +191,7 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
                     return yA < yB
                 end)
                 for i, id in ipairs(ids) do
-                    local choiceText = eligibleChoices[i] or ("Choice " .. tostring(i))
+                    local choiceText = eligibleChoices[i]
                     local buttonTable = { Id = id, choiceSpeech = choiceText }
                     buttonTable.OnMouseOverFunctionName = "OnDialogChoiceMouseOver"
                     AttachLua({ Id = id, Table = buttonTable })
@@ -468,14 +201,14 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
 
         -- Speak choices
         if #choiceTexts > 0 then
-            local fullSpeech = "Choose: "
+            local fullSpeech = ""
             for i, ct in ipairs(choiceTexts) do
                 if i > 1 then
                     fullSpeech = fullSpeech .. ". "
                 end
                 fullSpeech = fullSpeech .. ct
             end
-            TolkSpeak(fullSpeech)
+            TolkSpeak(string.format(UIStrings.ChooseFmt, fullSpeech))
         end
     end
 
@@ -492,50 +225,17 @@ end)
 -- Only speaks lines whose Cue resolves to actual display text via GetDisplayName.
 --------------------------------------------------------------
 
--- Map voice cue prefixes to speaker display names.
+-- Voice cues whose prefix is not the name in an "NPC_<name>_01" text id.
 -- Cue format: "/VO/{SpeakerPrefix}_{Number}" e.g. "/VO/ZagreusField_2378"
-CuePrefixToSpeaker = {
-    -- Zagreus (many context prefixes)
-    ["ZagreusField"] = "Zagreus",
-    ["ZagreusHome"] = "Zagreus",
-    ["Zagreus"] = "Zagreus",
-    -- House NPCs
-    ["Hades"] = "Hades",
-    ["Cerberus"] = "Cerberus",
-    ["Achilles"] = "Achilles",
-    ["Nyx"] = "Nyx",
-    ["Thanatos"] = "Thanatos",
-    ["Charon"] = "Charon",
-    ["Hypnos"] = "Hypnos",
-    ["Megaera"] = "Megaera",
-    ["Orpheus"] = "Orpheus",
-    ["Dusa"] = "Dusa",
-    ["Skelly"] = "Skelly",
-    -- Run NPCs
-    ["Sisyphus"] = "Sisyphus",
-    ["Eurydice"] = "Eurydice",
-    ["Patroclus"] = "Patroclus",
-    ["Bouldy"] = "Bouldy",
-    ["Persephone"] = "Persephone",
-    -- Fury Sisters
-    ["Alecto"] = "Alecto",
-    ["Tisiphone"] = "Tisiphone",
-    -- Bosses
-    ["Theseus"] = "Theseus",
-    ["Asterius"] = "Asterius",
-    -- Gods
-    ["Zeus"] = "Zeus",
-    ["Poseidon"] = "Poseidon",
-    ["Athena"] = "Athena",
-    ["Ares"] = "Ares",
-    ["Aphrodite"] = "Aphrodite",
-    ["Artemis"] = "Artemis",
-    ["Dionysus"] = "Dionysus",
-    ["Hermes"] = "Hermes",
-    ["Demeter"] = "Demeter",
-    ["Chaos"] = "Chaos",
-    -- Narrator
-    ["Storyteller"] = "Narrator",
+local CueSpeakerIds = {
+    Alecto = "NPC_FurySister_02",
+    Asterius = "Minotaur",
+    Megaera = "NPC_FurySister_01",
+    Theseus = "Theseus",
+    Tisiphone = "NPC_FurySister_03",
+    Zagreus = "CharProtag",
+    ZagreusField = "CharProtag",
+    ZagreusHome = "CharProtag",
 }
 
 -- Extract speaker name from a voice cue path.
@@ -544,17 +244,9 @@ local function GetSpeakerFromCue(cue)
     if not cue or cue == "" then return "" end
     -- Strip "/VO/" prefix
     local id = cue:gsub("^/VO/", "")
-    -- Try longest prefix match first (e.g. "ZagreusField" before "Zagreus")
-    -- Extract everything before the last underscore+digits
-    local prefix = id:match("^(.-)_%d+$")
-    if prefix and CuePrefixToSpeaker[prefix] then
-        return CuePrefixToSpeaker[prefix]
-    end
-    -- Try just the first word (before first underscore)
-    local firstWord = id:match("^([^_]+)")
-    if firstWord and CuePrefixToSpeaker[firstWord] then
-        return CuePrefixToSpeaker[firstWord]
-    end
+    local prefix = id:match("^([^_]+)")
+    if prefix == "Storyteller" then return UIStrings.Narrator end
+    if prefix then return SpeakerName(CueSpeakerIds[prefix] or "NPC_" .. prefix .. "_01") end
     return ""
 end
 
@@ -589,7 +281,7 @@ ModUtil.WrapBaseFunction("PlayVoiceLine", function(baseFunc, line, prevLine, par
             if source then
                 local sourceKey = source.Speaker or source.Name or ""
                 if sourceKey ~= "" then
-                    speakerName = NPCDisplayNames[sourceKey] or SafeGetDisplayName(sourceKey)
+                    speakerName = SpeakerName(sourceKey)
                 end
             end
             if speakerName == "" then
@@ -644,16 +336,13 @@ ModUtil.WrapBaseFunction("DisplayLocationText", function(baseFunc, eventSource, 
     end
 
     if args and args.Text and AnnouncedLocationTexts[args.Text] then
-        local locationName = LocationDisplayNames[args.Text] or SafeGetDisplayName(args.Text)
-        if locationName == "" then
-            locationName = args.Text
-        end
+        local locationName = GameTextName(LocationNameIds[args.Text] or args.Text) or args.Text
 
         -- Add chamber number only for biome transitions (not house/death)
         local chamberInfo = ""
         local isHouseOrDeath = (args.Text == "Location_Home" or args.Text == "DeathMessage" or args.Text == "OutroDeathMessageAlt")
         if not isHouseOrDeath and CurrentRun and CurrentRun.RunDepthCache then
-            chamberInfo = ", Chamber " .. tostring(CurrentRun.RunDepthCache)
+            chamberInfo = ", " .. string.format(UIStrings.ChamberFmt, CurrentRun.RunDepthCache)
         end
 
         local queueSpeak = TolkSpeakQueue or TolkSpeak
@@ -772,7 +461,7 @@ ModUtil.WrapBaseFunction("CheckLastStand", function(baseFunc, victim, triggerArg
         local remaining = GetNumLastStands(victim) or 0
         local speech
         if nextStandName == "ReincarnationTrait" then
-            speech = UIStrings.LuckyToothFmt .. " " .. tostring(remaining) .. " " .. UIStrings.Remaining
+            speech = string.format(UIStrings.LuckyToothFmt, remaining)
         else
             speech = string.format(UIStrings.DeathDefianceFmt, tostring(remaining))
         end
@@ -842,46 +531,28 @@ ModUtil.WrapBaseFunction("AddTraitToHero", function(baseFunc, args)
                 changeVal = args.TraitData.PropertyChanges[1].ChangeValue or 0
             end
             local queueSpeak = TolkSpeakQueue or TolkSpeak
-            if _premiumVintageHealthGain then
-                -- Premium Vintage (Dionysus boon) nectar health restoration
-                if changeVal > 0 then
-                    queueSpeak("+" .. tostring(math.floor(changeVal)) .. " " .. UIStrings.MaxHealth .. " (Premium Vintage)")
+            if changeVal > 0 then
+                local speech = string.format(UIStrings.MaxHealthGainFmt, math.floor(changeVal))
+                if _premiumVintageHealthGain then
+                    -- Premium Vintage (Dionysus boon) nectar health restoration
+                    speech = GameTextName("GiftHealthTrait") .. ", " .. speech
+                elseif changeVal >= 20 then
+                    speech = string.format(UIStrings.AcquiredFmt, GameTextName("RoomRewardMaxHealthDrop")) .. ", " .. speech
                 end
-            elseif changeVal >= 20 then
-                queueSpeak(string.format(UIStrings.AcquiredFmt, "Centaur Heart") .. ", +" .. tostring(math.floor(changeVal)) .. " " .. UIStrings.MaxHealth)
-            elseif changeVal > 0 then
-                queueSpeak("+" .. tostring(math.floor(changeVal)) .. " " .. UIStrings.MaxHealth)
+                queueSpeak(speech)
             end
             return result
         end
 
-        -- Try to get a display name
-        local displayName = SafeGetDisplayName(traitName)
-        if displayName == "" then
-            -- Try the trait data
-            local traitData = TraitData and TraitData[traitName]
-            if traitData and traitData.InRackTitle then
-                displayName = SafeGetDisplayName(traitData.InRackTitle)
-            end
-            if displayName == "" and traitData and traitData.Name then
-                displayName = traitData.Name
-            end
-            if displayName == "" then
-                displayName = traitName
-            end
-        end
-
-        local rarity = ""
-        if args.Rarity then
-            rarity = " (" .. tostring(args.Rarity) .. ")"
-        end
-
-        -- Skip internal bookkeeping traits that never resolved to a readable
-        -- name (displayName is still the raw id, e.g.
-        -- "PoseidonPickedUpMinorLootTrait") -- announcing those is just noise.
-        if displayName ~= traitName then
+        -- Internal bookkeeping traits have no name (e.g. "PoseidonPickedUpMinorLootTrait")
+        -- and announcing those is just noise.
+        local displayName = GameTraitName(traitName)
+        if displayName then
+            local speech = string.format(UIStrings.AcquiredFmt, displayName)
+            local rarity = args.Rarity and GameTraitRarity(TraitData[traitName] or {}, args.Rarity)
+            if rarity then speech = speech .. ", " .. rarity end
             local queueSpeak = TolkSpeakQueue or TolkSpeak
-            queueSpeak(string.format(UIStrings.AcquiredFmt, displayName) .. rarity)
+            queueSpeak(speech)
         end
     end
 
@@ -909,14 +580,14 @@ ModUtil.WrapBaseFunction("EquipKeepsake", function(baseFunc, heroUnit, traitName
 
     traitName = traitName or GameState.LastAwardTrait
     if traitName then
-        local displayName = KeepsakeDisplayNames[traitName] or SafeGetDisplayName(traitName) or traitName
+        local displayName = GameTraitName(traitName) or traitName
         local level = ""
         local ok, lvl = pcall(GetKeepsakeLevel, traitName)
         if ok and lvl then
             level = ", " .. string.format(UIStrings.LevelFmt, tostring(lvl))
         end
         local queueSpeak = TolkSpeakQueue or TolkSpeak
-        queueSpeak(UIStrings.EquippedKeepsake .. ": " .. displayName .. level)
+        queueSpeak(string.format(UIStrings.EquippedFmt, displayName) .. level)
     end
 
     return result
@@ -947,8 +618,7 @@ ModUtil.WrapBaseFunction("EquipPlayerWeapon", function(baseFunc, weaponData, arg
     end
 
     if weaponData and weaponData.Name then
-        local displayName = WeaponDisplayNames[weaponData.Name] or weaponData.Name
-        _lastWeaponEquipSpeech = UIStrings.EquippedWeapon .. ": " .. displayName
+        _lastWeaponEquipSpeech = string.format(UIStrings.EquippedFmt, GameTextName(weaponData.Name) or weaponData.Name)
     end
 
     return result
@@ -982,21 +652,9 @@ ModUtil.WrapBaseFunction("ShowObjectiveSet", function(baseFunc, objectiveSetName
     -- Build speech from all objectives in this set
     local parts = {}
     for _, objName in ipairs(objectives) do
-        local desc = ObjectiveDescriptions[objName]
-        if not desc then
-            -- Try to resolve from ObjectiveData
-            local objData = ObjectiveData and ObjectiveData[objName]
-            if objData and objData.Description then
-                desc = SafeGetDisplayName(objData.Description)
-                if desc ~= "" then
-                    -- Replace input symbols with readable text
-                    desc = desc:gsub("{A2}", "Attack")
-                    desc = desc:gsub("{A3}", "Special")
-                    desc = desc:gsub("{RL}", "Reload")
-                    desc = StripFormatting(desc)
-                end
-            end
-        end
+        local objData = ObjectiveData[objName]
+        -- "-" stands for a timer that has not started. The start of the challenge says how long it is.
+        local desc = objData and objData.StartingLuaValue ~= "-" and GameTextName(objData.Description, objData.LuaKey and { [objData.LuaKey] = objData.StartingLuaValue })
         if desc and desc ~= "" then
             local n = #parts + 1
             parts[n] = desc
@@ -1031,123 +689,26 @@ ModUtil.WrapBaseFunction("ShowObjectiveSet", function(baseFunc, objectiveSetName
 end)
 
 --------------------------------------------------------------
--- 10) Keepsake Gift Received (NPC gives keepsake after Nectar)
---------------------------------------------------------------
-ModUtil.WrapBaseFunction("PlayerReceivedGiftPresentation", function(baseFunc, npc, giftName)
-    if not AccessibilityEnabled or not AccessibilityEnabled() then
-        return baseFunc(npc, giftName)
-    end
-
-    -- Build speech: "New Keepsake from [NPC]: [Keepsake Name]"
-    local npcName = ""
-    if npc and npc.Name then
-        npcName = NPCDisplayNames[npc.Name] or SafeGetDisplayName(npc.Name)
-        if npcName == "" then
-            npcName = npc.Name
-        end
-    end
-
-    local keepsakeName = ""
-    if giftName then
-        keepsakeName = KeepsakeGiftNames[giftName] or KeepsakeDisplayNames[giftName] or SafeGetDisplayName(giftName)
-        if keepsakeName == "" then
-            keepsakeName = giftName
-        end
-    end
-
-    local speech = UIStrings.NewKeepsakeFrom
-    if npcName ~= "" then
-        speech = speech .. " " .. npcName
-    end
-    if keepsakeName ~= "" then
-        speech = speech .. ": " .. keepsakeName
-    end
-
-    local queueSpeak = TolkSpeakQueue or TolkSpeak
-    queueSpeak(speech)
-
-    return baseFunc(npc, giftName)
-end)
-
---------------------------------------------------------------
 -- 11) Weapon/Item Unlock Presentation (general unlock text)
 --------------------------------------------------------------
--- DisplayUnlockText is used for keepsake gifts (handled above),
--- weapon unlocks, and other unlockables. We wrap it as a catch-all
--- for any unlock text not caught by specific wrappers above.
+-- DisplayUnlockText shows keepsake gifts, weapon unlocks, a caught fish, God Mode
+-- getting stronger and other banners with a title and a subtitle.
 ModUtil.WrapBaseFunction("DisplayUnlockText", function(baseFunc, args)
     if not AccessibilityEnabled or not AccessibilityEnabled() then
         return baseFunc(args)
     end
 
-    -- Don't speak if PlayerReceivedGiftPresentation already handled it
-    if args and args.TitleText == "NewTraitUnlocked_Title" then
-        -- Already spoken by PlayerReceivedGiftPresentation wrapper
-        return baseFunc(args)
-    end
-
-    -- God Mode level-up (on death): the subtitle "EasyModeLevelUp" resolves to
-    -- "Damage Resistance: {value}%" with a value grafted at render time that the
-    -- mod can't read, so it would speak a bare "%". Compute the real resistance.
-    if args and args.TitleText == "EasyModeUpgradedTitle" then
-        local resistance = 20
-        if GameState and GameState.EasyModeLevel and CalcEasyModeMultiplier then
-            local ok, mult = pcall(CalcEasyModeMultiplier, GameState.EasyModeLevel)
-            if ok and mult then resistance = math.floor((1.0 - mult) * 100 + 0.5) end
-        end
-        local title = SafeGetDisplayName(args.TitleText)
-        if title == "" then title = UIStrings.GodModeEnabled end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
-        queueSpeak(title .. ", " .. tostring(resistance) .. " " .. UIStrings.PercentDamageResistance)
-        return baseFunc(args)
-    end
-
-    -- For other unlock texts (weapon unlocked, etc.)
-    if args and args.TitleText then
-        local title = SafeGetDisplayName(args.TitleText)
-        if title == "" then
-            title = args.TitleText
-        end
-        local subtitle = ""
-        if args.SubtitleText then
-            subtitle = SafeGetDisplayName(args.SubtitleText)
-        end
-        local speech = title
-        if subtitle ~= "" then
-            speech = speech .. ": " .. subtitle
+    local speech = args and GameTextName(args.TitleText, args.TitleData and args.TitleData.LuaValue)
+    if speech then
+        local subtitle = GameTextName(args.SubtitleText, args.SubtitleData and args.SubtitleData.LuaValue)
+        if subtitle then
+            speech = (GameTextSentence(speech) == speech and speech .. " " or speech .. ": ") .. subtitle
         end
         local queueSpeak = TolkSpeakQueue or TolkSpeak
         queueSpeak(speech)
     end
 
     return baseFunc(args)
-end)
-
---------------------------------------------------------------
--- 12) Fish Catch Notifications
---------------------------------------------------------------
--- RecordFish is called in FishingEndPresentation after a successful catch.
--- fishName is the internal key like "Fish_Tartarus_Common_01".
-ModUtil.WrapBaseFunction("RecordFish", function(baseFunc, fishName)
-    _Log("[ITEM] RecordFish: " .. tostring(fishName))
-    local result = baseFunc(fishName)
-
-    if not AccessibilityEnabled or not AccessibilityEnabled() then
-        return result
-    end
-
-    if fishName then
-        local displayName = FishDisplayNames[fishName] or fishName
-        local rarity = GetFishRarity(fishName)
-        local speech = string.format(UIStrings.CaughtFmt, displayName)
-        if rarity ~= "" then
-            speech = speech .. " (" .. rarity .. ")"
-        end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
-        queueSpeak(speech)
-    end
-
-    return result
 end)
 
 --------------------------------------------------------------
@@ -1180,7 +741,7 @@ ModUtil.WrapBaseFunction("ChallengeEncounterStartPresentation", function(baseFun
     if AccessibilityEnabled and AccessibilityEnabled() then
         local speech = UIStrings.InfernalTroveChallenge
         if eventSource and eventSource.TimeLimit then
-            speech = speech .. ", " .. tostring(math.floor(eventSource.TimeLimit)) .. " seconds"
+            speech = GameTextSentence(speech) .. " " .. string.format(UIStrings.SecondsFmt, math.floor(eventSource.TimeLimit))
         end
         local queueSpeak = TolkSpeakQueue or TolkSpeak
         queueSpeak(speech)
@@ -1245,20 +806,12 @@ local _biomeDamageTickCount = 0
 
 -- Format seconds into readable time string
 local function FormatTimeRemaining(seconds)
-    if seconds >= 120 then
-        local mins = math.floor(seconds / 60)
-        return tostring(mins) .. " minutes"
-    elseif seconds >= 60 then
-        local mins = math.floor(seconds / 60)
-        local secs = math.floor(seconds % 60)
-        if secs > 0 then
-            return "1 minute " .. tostring(secs) .. " seconds"
-        else
-            return "1 minute"
-        end
-    else
-        return tostring(math.floor(seconds)) .. " seconds"
+    local mins, secs = math.floor(seconds / 60), math.floor(seconds % 60)
+    local speech = mins == 1 and UIStrings.OneMinute or mins > 1 and string.format(UIStrings.MinutesFmt, mins) or ""
+    if secs > 0 and mins < 2 then
+        speech = speech .. (mins == 1 and " " or "") .. string.format(UIStrings.SecondsFmt, secs)
     end
+    return speech
 end
 
 -- Timer monitoring thread: announces time milestones
@@ -1296,7 +849,7 @@ local function BiomeTimerMonitorThread()
         local threshold = milestones[nextMilestoneIdx]
         if timeLeft <= threshold + 1 then
             nextMilestoneIdx = nextMilestoneIdx + 1
-            queueSpeak(FormatTimeRemaining(threshold) .. " " .. UIStrings.Remaining)
+            queueSpeak(string.format(UIStrings.TimeRemainingFmt, FormatTimeRemaining(threshold)))
         end
     end
 end
@@ -1366,7 +919,7 @@ ModUtil.WrapBaseFunction("BiomeDamagePresentation", function(baseFunc, damageAmo
             currentHealth = math.floor(currentHealth)
             maxHealth = math.floor(maxHealth)
             if currentHealth > 0 then
-                queueSpeak(tostring(currentHealth) .. " " .. UIStrings.Of .. " " .. tostring(maxHealth) .. " " .. UIStrings.Health)
+                queueSpeak(string.format(UIStrings.HealthOfFmt, currentHealth, maxHealth))
             end
         end
     end
@@ -1393,23 +946,13 @@ end)
 -- a 0.3s window, then speaks the totals as one string
 -- (e.g. "+15 Darkness, +10 Gemstones" instead of separate calls).
 --------------------------------------------------------------
-ResourceDisplayNames = {
-    ["MetaPoints"] = "Darkness",
-    ["Gems"] = "Gemstones",
-    ["LockKeys"] = "Chthonic Keys",
-    ["GiftPoints"] = "Nectar",
-    ["SuperGiftPoints"] = "Ambrosia",
-    ["SuperLockKeys"] = "Titan Blood",
-    ["SuperGems"] = "Diamonds",
-}
-
 -- Batching system: accumulate resource gains and speak after a short delay
 local _resourceBatch = {}       -- { resourceKey = amount, ... }
 local _resourceBatchActive = false  -- whether a flush thread is running
 local _resourceBatchDelay = 0.3     -- seconds to wait before flushing
 
 -- Ordered list for consistent speech output
-local _resourceOrder = { "MetaPoints", "Gems", "LockKeys", "GiftPoints", "SuperGiftPoints", "SuperLockKeys", "SuperGems", "Obols" }
+local _resourceOrder = { "MetaPoints", "Gems", "LockKeys", "GiftPoints", "SuperGiftPoints", "SuperLockKeys", "SuperGems", "Money" }
 
 local function FlushResourceBatch()
     wait(_resourceBatchDelay)
@@ -1418,8 +961,7 @@ local function FlushResourceBatch()
     for _, key in ipairs(_resourceOrder) do
         local amount = _resourceBatch[key]
         if amount and amount > 0 then
-            local displayName = ResourceDisplayNames[key] or key
-            parts[#parts + 1] = "+" .. tostring(amount) .. " " .. displayName
+            parts[#parts + 1] = "+" .. GameResourceAmount(key, amount)
         end
     end
     _resourceBatch = {}
@@ -1485,7 +1027,7 @@ ModUtil.WrapBaseFunction("AddMoney", function(baseFunc, amount, source)
     end
     local actualGain = math.floor(moneyAfter - moneyBefore + 0.5)
     if actualGain > 0 then
-        BatchResource("Obols", actualGain)
+        BatchResource("Money", actualGain)
     end
 
     return result
@@ -1498,15 +1040,8 @@ ModUtil.WrapBaseFunction("EasyModeEnabledPresentation", function(baseFunc)
     if not AccessibilityEnabled or not AccessibilityEnabled() then
         return result
     end
-    local resistance = 20
-    if GameState and GameState.EasyModeLevel and CalcEasyModeMultiplier then
-        local ok, mult = pcall(CalcEasyModeMultiplier, GameState.EasyModeLevel)
-        if ok and mult then
-            resistance = math.floor((1.0 - mult) * 100 + 0.5)
-        end
-    end
     local queueSpeak = TolkSpeakQueue or TolkSpeak
-    queueSpeak(UIStrings.GodModeEnabled .. ", " .. tostring(resistance) .. " " .. UIStrings.PercentDamageResistance)
+    queueSpeak(GameTextName("GodMode") .. ". " .. GameTextName("EasyModeEnabled", { Resistance = DamageResistance() }))
     return result
 end)
 
@@ -1516,7 +1051,7 @@ ModUtil.WrapBaseFunction("EasyModeDisabledPresentation", function(baseFunc)
         return result
     end
     local queueSpeak = TolkSpeakQueue or TolkSpeak
-    queueSpeak(UIStrings.GodModeDisabled)
+    queueSpeak(GameTextName("GodMode") .. ". " .. GameTextName("EasyModeDisabled", { Resistance = DamageResistance() }))
     return result
 end)
 

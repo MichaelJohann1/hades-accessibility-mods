@@ -89,8 +89,8 @@ bool Init()
     s_dllDir = GetDirectoryFromPath(dllPath);
     Log::Info("Injected DLL dir: %ls", s_dllDir.c_str());
 
-    // Game root is parent of exe dir (x64/ -> Hades/)
-    s_gameRoot = GetParentDirectory(s_exeDir);
+    // Game root is parent of exe dir (x64/ -> Hades/), unless Content is next to the exe
+    s_gameRoot = DirectoryExists(s_exeDir + L"\\Content") ? s_exeDir : GetParentDirectory(s_exeDir);
     Log::Info("Game root dir: %ls", s_gameRoot.c_str());
 
     // Look for Mods folder

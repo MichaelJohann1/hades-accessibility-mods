@@ -426,6 +426,8 @@ DWORD WINAPI WorkerThread(LPVOID)
             Debug::CheckDebugKeys(L);
             // Damage feedback toggle: Shift+\ (pipe) or L3 (always active)
             Debug::CheckDamageFeedbackToggle(L);
+            // Attack warning tones: backslash or R3
+            Debug::CheckToneToggles(L);
             // Language auto-detection handled by LoadLanguageState at startup (no manual toggle)
             // Continuously poll XInput for stick/dpad tracking (rate-limited to ~120fps)
             {
@@ -459,9 +461,13 @@ DWORD WINAPI WorkerThread(LPVOID)
 
             // Restore saved damage feedback mode from disk
             Debug::LoadDamageFeedbackState(L);
+            Debug::LoadToneSettings(L);
 
             // Load saved language (or auto-detect) and apply language file
             Debug::LoadLanguageState(L);
+
+            // Load the game's own names and descriptions for that language
+            Debug::LoadGameText(L);
 
             // Load voice line text from the game's subtitle files
             Debug::LoadSubtitleData(L);

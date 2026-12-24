@@ -14,52 +14,15 @@ Provides screen reader accessibility for the Codex screen.
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
 
--- Strip Hades text formatting tags for clean screen reader output
--- Removes {#ColorCode}, {!Icon}, {$KeyBind}, and other {...} tags
-local function StripFormatting(text)
-    if not text then return "" end
-    text = text:gsub("{#[^}]*}", "")
-    text = text:gsub("{!Icons%.HealthRestore_Small_Tooltip}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestore_Small}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestoreHome}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestore}", " Healing")
-    text = text:gsub("{!Icons%.Health_Small_Tooltip}", " Health")
-    text = text:gsub("{!Icons%.Health_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthUp_Small}", " Max Health")
-    text = text:gsub("{!Icons%.HealthUp}", " Max Health")
-    text = text:gsub("{!Icons%.HealthDown_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthHome_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthHome}", " Health")
-    text = text:gsub("{!Icons%.Health}", " Health")
-    text = text:gsub("{![^}]*}", "")
-    text = text:gsub("{$[^}]*}", "")
-    text = text:gsub("{[^}]*}", "")
-    text = text:gsub("@%S+", "")
-    text = text:gsub("\\n", " ")
-    text = text:gsub("\n", " ")
-    text = text:gsub("  +", " ")
-    text = text:gsub("^%s+", "")
-    text = text:gsub("%s+$", "")
-    return text
+-- The Codex page's own notices, "Learn More by Slaying the Wretched Thug: 5", which
+-- it shows in square brackets.
+local function Notice(id, data)
+    local text = GameTextName(id, data)
+    return text and text:gsub("%s*[%[%]]%s*", "") or nil
 end
 
--- Map CodexUnlockTypes to human-readable action descriptions
-local UnlockTypeDescriptions = {
-    Interact = "encounters",
-    Slay = "kills",
-    SlayAlt = "kills",
-    Boon = "boons received",
-    Wield = "uses",
-    Collect = "collected",
-    Unseal = "chambers cleared",
-    Fish = "catches",
-    Enter = "visits",
-    Summon = "summons",
-    Mystery = "encounters",
-}
-
 -- Build unlock progress text for a codex entry
--- Shows: current level, encounters to next level, or "Fully discovered"
+-- Shows: current level, encounters to next level, or that the entry is complete
 local function GetUnlockProgressText(chapterName, entryName, entryData)
     if not entryData or not entryData.Entries then
         return ""
@@ -124,7 +87,7 @@ local function GetUnlockProgressText(chapterName, entryName, entryData)
     parts[#parts + 1] = string.format(UIStrings.EntryOfFmt, unlockedCount, totalPortions)
 
     if unlockedCount >= totalPortions then
-        parts[#parts + 1] = UIStrings.FullyDiscovered
+        parts[#parts + 1] = Notice("Codex_Complete")
     elseif nextThresholdRemaining then
         -- Get the unlock type for this entry (entry-specific or chapter-wide)
         local unlockType = nil
@@ -133,19 +96,9 @@ local function GetUnlockProgressText(chapterName, entryName, entryData)
         elseif Codex[chapterName] and Codex[chapterName].UnlockType then
             unlockType = Codex[chapterName].UnlockType
         end
-        local actionDesc = UnlockTypeDescriptions[unlockType] or "encounters"
-        parts[#parts + 1] = string.format(UIStrings.MoreEncountersFmt, nextThresholdRemaining, actionDesc)
+        parts[#parts + 1] = Notice("Codex_" .. tostring(unlockType) .. "_Locked", { Name = entryName, Amount = nextThresholdRemaining })
     elseif nextPortionHasGameReq then
-        if nextCustomText then
-            local customText = StripFormatting(GetDisplayName({ Text = nextCustomText }) or "")
-            if customText ~= "" then
-                parts[#parts + 1] = customText
-            else
-                parts[#parts + 1] = UIStrings.ContinueStory
-            end
-        else
-            parts[#parts + 1] = UIStrings.ContinueStory
-        end
+        parts[#parts + 1] = Notice(nextCustomText or "Codex_Custom_Story_Requirement")
     end
 
     -- Build string manually (avoid table.concat -- ModUtil v2.10.0 bug)
@@ -187,20 +140,16 @@ ModUtil.WrapBaseFunction("CodexOpenChapter", function(baseFunc, screen, button, 
 
     -- Speak the chapter name + first entry name in one call
     if button.ChapterData and button.ChapterData.TitleText then
-        local chapterDisplayName = GetDisplayName({ Text = button.ChapterData.TitleText })
+        local chapterDisplayName = GameTextName(button.ChapterData.TitleText)
         if chapterDisplayName then
-            chapterDisplayName = StripFormatting(chapterDisplayName)
             local speech = chapterDisplayName
             -- Get first entry name to combine with chapter name
             if button.ChapterName and Codex[button.ChapterName] then
                 local sortedCategory = GetSortedCodexSubcategory(button.ChapterName)
                 if sortedCategory and #sortedCategory > 0 then
-                    local firstEntryName = GetDisplayName({ Text = sortedCategory[1] })
-                    if firstEntryName and firstEntryName ~= "" then
-                        firstEntryName = StripFormatting(firstEntryName)
-                        if firstEntryName ~= "" then
-                            speech = speech .. ", " .. firstEntryName
-                        end
+                    local firstEntryName = GameTextName(sortedCategory[1])
+                    if firstEntryName then
+                        speech = speech .. ", " .. firstEntryName
                     end
                 end
             end
@@ -221,11 +170,10 @@ ModUtil.WrapBaseFunction("CodexOpenEntry", function(baseFunc, screen, button)
         return
     end
 
-    local entryDisplayName = GetDisplayName({ Text = button.EntryName })
+    local entryDisplayName = GameTextName(button.EntryName)
     if not entryDisplayName or entryDisplayName == "" then
         return
     end
-    entryDisplayName = StripFormatting(entryDisplayName)
 
     -- Find the LAST unlocked portion's text (game only shows the most recent)
     local chapterStatus = CodexStatus[button.ChapterName]
@@ -244,12 +192,9 @@ ModUtil.WrapBaseFunction("CodexOpenEntry", function(baseFunc, screen, button)
 
             if isUnlocked then
                 -- Overwrite with each unlocked portion — only the LAST one remains
-                local portionText = GetDisplayName({ Text = unlockPortion.HelpTextId or unlockPortion.Text })
-                if portionText and portionText ~= "" then
-                    portionText = StripFormatting(portionText)
-                    if portionText ~= "" then
-                        description = portionText
-                    end
+                local portionText = GameTextName(unlockPortion.HelpTextId or unlockPortion.Text)
+                if portionText then
+                    description = portionText
                 end
             end
         end
@@ -281,9 +226,8 @@ function AccessibleCodexEntryMouseOver(button)
         return
     end
 
-    local entryDisplayName = GetDisplayName({ Text = button.EntryName })
+    local entryDisplayName = GameTextName(button.EntryName)
     if entryDisplayName and entryDisplayName ~= "" then
-        entryDisplayName = StripFormatting(entryDisplayName)
         TolkSilence()
         TolkSpeak(entryDisplayName)
     end
@@ -318,9 +262,8 @@ function AccessibleCodexChapterMouseOver(button)
         return
     end
 
-    local chapterDisplayName = GetDisplayName({ Text = button.ChapterData.TitleText })
+    local chapterDisplayName = GameTextName(button.ChapterData.TitleText)
     if chapterDisplayName and chapterDisplayName ~= "" then
-        chapterDisplayName = StripFormatting(chapterDisplayName)
         TolkSilence()
         TolkSpeak(chapterDisplayName)
     end

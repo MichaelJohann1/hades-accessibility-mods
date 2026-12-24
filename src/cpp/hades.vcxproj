@@ -173,7 +173,7 @@
     <ClCompile Include="debug.cpp" />
     <ClCompile Include="audio_feedback.cpp" />
     <ClCompile Include="embedded_mods.cpp" />
-    <ClCompile Include="embedded_helptext.cpp" />
+    <ClCompile Include="game_text.cpp" />
     <ClCompile Include="embedded_languages.cpp" />
     <ClCompile Include="subtitle_files.cpp" />
     <!-- MinHook source files (compiled as C) -->
@@ -222,7 +222,7 @@
     <ClInclude Include="debug.h" />
     <ClInclude Include="audio_feedback.h" />
     <ClInclude Include="embedded_mods.h" />
-    <ClInclude Include="embedded_helptext.h" />
+    <ClInclude Include="game_text.h" />
     <ClInclude Include="embedded_languages.h" />
     <ClInclude Include="subtitle_files.h" />
     <ClInclude Include="..\..\vendor\MinHook\MinHook.h" />

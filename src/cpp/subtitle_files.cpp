@@ -45,20 +45,20 @@ std::string Trim(const std::string& s)
     return a == std::string::npos ? "" : s.substr(a, s.find_last_not_of(ws) - a + 1);
 }
 
+} // namespace
+
+namespace SubtitleFiles {
+
 void AppendLuaString(std::string& out, const std::string& s)
 {
     out += '"';
     for (char c : s) {
         if (c == '\\' || c == '"') { out += '\\'; out += c; }
         else if (c == '\n') out += "\\n";
-        else out += c;
+        else if (c != '\r') out += c;
     }
     out += '"';
 }
-
-} // namespace
-
-namespace SubtitleFiles {
 
 std::string BuildLua(const std::wstring& dir, int* count)
 {

@@ -44,6 +44,5 @@ HadesAccessibilityMods*/
 *.zip
 *.log
 
-# Language files (generated from game data)
-languages/
-ui_translations/
+# Language files (generated from scripts/ui_translations)
+/languages/

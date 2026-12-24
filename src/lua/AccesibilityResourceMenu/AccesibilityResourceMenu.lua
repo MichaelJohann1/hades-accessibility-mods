@@ -99,43 +99,9 @@ function OpenAssesResourceShowerMenu(usee)
 
 end
 
-local keepsakeTraitToName = {
-    ["MaxHealthKeepsakeTrait"] = "Cerberus's Old Spiked Collar",
-    ["DirectionalArmorTrait"] = "Achilles's Myrmidon Bracer",
-    ["BackstabAlphaStrikeTrait"] = "Nyx's Black Shawl",
-    ["PerfectClearDamageBonusTrait"] = "Thanatos's Pierced Butterfly",
-    ["ShopDurationTrait"] = "Charon's Bone Hourglass",
-    ["BonusMoneyTrait"] = "Hypnos's Chthonic Coin Purse",
-    ["LowHealthDamageTrait"] = "Meg's Skull Earring",
-    ["DistanceDamageTrait"] = "Orpheus's Distant Memory",
-    ["LifeOnUrnTrait"] = "Dusa's Harpy Feather Duster",
-    ["ReincarnationTrait"] = "Skelly's Lucky Tooth",
-    ["ForceZeusBoonTrait"] = "Zeus's Thunder Signet",
-    ["ForcePoseidonBoonTrait"] = "Poseidon's Conch Shell",
-    ["ForceAthenaBoonTrait"] = "Athena's Owl Pendant",
-    ["ForceAphroditeBoonTrait"] = "Aphrodite's Eternal Rose",
-    ["ForceAresBoonTrait"] = "Ares's Blood-Filled Vial",
-    ["ForceArtemisBoonTrait"] = "Artemis's Adamant Arrowhead",
-    ["ForceDionysusBoonTrait"] = "Dionysus's Overflowing Cup",
-    ["FastClearDodgeBonusTrait"] = "Hermes's Lambent Plume",
-    ["ForceDemeterBoonTrait"] = "Demeter's Frostbitten Horn",
-    ["ChaosBoonTrait"] = "Chaos's Cosmic Egg",
-    ["VanillaTrait"] = "Sisyphus's Shattered Shackle",
-    ["ShieldBossTrait"] = "Eurydice's Evergreen Acorn",
-    ["ShieldAfterHitTrait"] = "Patroclus's Broken Spearpoint",
-    ["ChamberStackTrait"] = "Persephone's Pom Blossom",
-    ["HadesShoutKeepsake"] = "Hades's Sigil of the Dead",
-    ["FuryAssistTrait"] = "Battie",
-    ["ThanatosAssistTrait"] = "Mort",
-    ["SkellyAssistTrait"] = "Rib",
-    ["SisyphusAssistTrait"] = "Shady",
-    ["DusaAssistTrait"] = "Fidi",
-    ["AchillesPatroclusAssistTrait"] = "Antos",
-}
-
 function OnResourceItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
-    local speech = button.displayText or "Unknown"
+    local speech = button.displayText or ""
     _Log("[NAV] ResourceMenu item: " .. speech)
     TolkSilence()
     TolkSpeak(speech)
@@ -147,42 +113,6 @@ function CreateAssesResourceText(screen)
     local curY = startY
     local components = screen.Components
     local itemIndex = 0
-
-    local codeToDisplayName = {
-        {["key"] = "MetaPoints", ["value"] = "Darkness"},
-        {["key"] = "Gems", ["value"] = "Gemstones"},
-        {["key"] = "LockKeys", ["value"] = "Chthonic Keys"},
-        {["key"] = "GiftPoints", ["value"] = "Nectar"},
-        {["key"] = "SuperGems", ["value"] = "Diamonds"},
-        {["key"] = "SuperGiftPoints", ["value"] = "Ambrosia"},
-        {["key"] = "SuperLockKeys", ["value"] = "Titan Blood"},
-    }
-    local nameToWeaponDisplayInfo = {
-        SwordWeapon = {
-            Name = "Stygian Blade",
-            Aspect = {"Zagreus", "Nemesis", "Poseidon", "Arthur"}
-        },
-        BowWeapon = {
-            Name = "Heart-Seeking Bow",
-            Aspect = {"Zagreus", "Chiron", "Hera", "Rama"}
-        },
-        SpearWeapon = {
-            Name = "Eternal Spear",
-            Aspect = {"Zagreus", "Achilles", "Hades", "Guan Yu"}
-        },
-        GunWeapon = {
-            Name = "Adamant Rail",
-            Aspect = {"Zagreus", "Eris", "Hestia", "Lucifer"}
-        },
-        FistWeapon = {
-            Name = "Twin Fists",
-            Aspect = {"Zagreus", "Talos", "Demeter", "Gilgamesh"}
-        },
-        ShieldWeapon = {
-            Name = "Shield of Chaos",
-            Aspect = {"Zagreus", "Chaos", "Zeus", "Beowulf"}
-        },
-    }
 
     -- Helper to create one navigable line
     local function addLine(displayText)
@@ -222,27 +152,30 @@ function CreateAssesResourceText(screen)
     local isRun = not string.find(curMap, "RoomPreRun") and curMap:find("DeathArea", 1, true) ~= 1 and curMap:find("E_", 1, true) ~= 1
 
     if isRun then
-        addLine("Chamber: " .. GetRunDepth( CurrentRun ))
+        addLine(string.format(UIStrings.ChamberFmt, GetRunDepth( CurrentRun )))
     end
 
-    addLine("Health: " .. (CurrentRun.Hero.Health or 0) .. "/" .. (CurrentRun.Hero.MaxHealth or 0))
+    addLine(string.format(UIStrings.HealthOfFmt, CurrentRun.Hero.Health or 0, CurrentRun.Hero.MaxHealth or 0))
 
     if not string.find(curMap, "RoomPreRun") and curMap:find("DeathArea", 1, true) ~= 1 then
-        addLine("Death Defiances: " .. (#CurrentRun.Hero.LastStands or 0))
-        if GetNumMetaUpgrades( "RerollMetaUpgrade" ) + GetNumMetaUpgrades("RerollPanelMetaUpgrade") > 0 then
-            addLine("Fated Rerolls: " .. (CurrentRun.NumRerolls or 0))
+        addLine(GameTextName("ExtraChance") .. ": " .. #(CurrentRun.Hero.LastStands or {}))
+        -- Fated Authority and Fated Persuasion share their charges. The Mirror allows one.
+        local reroll = GetNumMetaUpgrades("RerollMetaUpgrade") > 0 and "RerollMetaUpgrade" or "RerollPanelMetaUpgrade"
+        if GetNumMetaUpgrades(reroll) > 0 then
+            addLine(GameTextName(reroll) .. ": " .. (CurrentRun.NumRerolls or 0))
         end
-        addLine("Obols: " .. ((CurrentRun or {Money = 0}).Money or 0))
+        addLine(GameResourceAmount("Money", CurrentRun.Money or 0))
     end
     if GameState.LastAwardTrait ~= nil and HeroHasTrait(GameState.LastAwardTrait) then
-        addLine("Keepsake: " .. (keepsakeTraitToName[GameState.LastAwardTrait] or GameState.LastAwardTrait))
-        local levelText
-        if IsKeepsakeMaxed(GameState.LastAwardTrait) then
-            levelText = GetKeepsakeLevel(GameState.LastAwardTrait) .. " (maxed)"
+        local keepsake = GameState.LastAwardTrait
+        addLine(string.format(UIStrings.KeepsakeFmt, GameTraitName(keepsake)))
+        local levelText = string.format(UIStrings.LevelFmt, GetKeepsakeLevel(keepsake)) .. ". "
+        if IsKeepsakeMaxed(keepsake) then
+            levelText = levelText .. UIStrings.MaxLevel
         else
-            levelText = GetKeepsakeLevel(GameState.LastAwardTrait) .. " (" .. GetKeepsakeChambersToNextLevel(GameState.LastAwardTrait) .. " encounters to next level)"
+            levelText = levelText .. GameTextName("Keepsake_Level_Progress", { Chambers = GetKeepsakeChambersToNextLevel(keepsake) })
         end
-        addLine("Keepsake Level: " .. levelText)
+        addLine(levelText)
     end
     if GameState.LastAssistTrait ~= nil and HeroHasTrait(GameState.LastAssistTrait) then
         local remainingUses = 0
@@ -251,20 +184,22 @@ function CreateAssesResourceText(screen)
                 remainingUses = traitData.RemainingUses
             end
         end
-        addLine("Companion: " .. (keepsakeTraitToName[GameState.LastAssistTrait] or GameState.LastAssistTrait) .. " (Level " .. GetKeepsakeLevel(GameState.LastAssistTrait) .. ", Uses " .. remainingUses .. ")")
+        addLine(string.format(UIStrings.CompanionFmt, GameTraitName(GameState.LastAssistTrait))
+            .. ", " .. string.format(UIStrings.LevelFmt, GetKeepsakeLevel(GameState.LastAssistTrait))
+            .. ", " .. string.format(UIStrings.UsesLeftFmt, remainingUses))
     end
-    if GetEquippedWeapon() ~= nil then
-        local weapon = GetEquippedWeapon()
-        local weaponAspect = GetEquippedWeaponTraitIndex(weapon)
-        local weaponAspectLevel = GetWeaponUpgradeLevel(weapon, weaponAspect)
-        weaponAspect = nameToWeaponDisplayInfo[weapon].Aspect[weaponAspect]
-        weapon = nameToWeaponDisplayInfo[weapon].Name
-        addLine("Weapon: " .. weapon .. ", Aspect: " .. weaponAspect .. ", Level: " .. weaponAspectLevel)
+    local weapon = GetEquippedWeapon()
+    if weapon ~= nil then
+        local index = GetEquippedWeaponTraitIndex(weapon)
+        local aspect = WeaponUpgradeData[weapon] and WeaponUpgradeData[weapon][index]
+        local line = string.format(UIStrings.WeaponFmt, GameTextName(weapon) or weapon)
+        if aspect and aspect.TraitName then
+            line = line .. ", " .. GameTraitName(aspect.TraitName)
+        end
+        addLine(line .. ", " .. string.format(UIStrings.LevelFmt, GetWeaponUpgradeLevel(weapon, index)))
     end
-    for kKey,vValue in pairs(codeToDisplayName) do
-        k = vValue["key"]
-        v = vValue["value"]
-        addLine(v .. ": " .. (GameState.Resources[k] or 0))
+    for _, resource in ipairs({ "MetaPoints", "Gems", "LockKeys", "GiftPoints", "SuperGems", "SuperGiftPoints", "SuperLockKeys" }) do
+        addLine(GameResourceName(resource) .. ": " .. (GameState.Resources[resource] or 0))
     end
 
 end

@@ -73,45 +73,15 @@ ModUtil.WrapBaseFunction("OpenMarketScreen", function(baseFunc)
 	local textSymbolScale = 0.8
 
 	-- Function modification by hllf: Insert next 18 lines
-	local nameToDisplayTextSingular = {
-		["MetaPoints"] = "Darkness",
-		["Gems"] = "Gemstone",
-		["LockKeys"] = "Chthonic Key",
-		["GiftPoints"] = "Nectar",
-		["SuperGems"] = "Diamond",
-		["SuperGiftPoints"] = "Ambrosia",
-		["SuperLockKeys"] = "Titan Blood",
-	}
-	local nameToDisplayTextPlural = {
-		["MetaPoints"] = "Darkness",
-		["Gems"] = "Gemstones",
-		["LockKeys"] = "Chthonic Keys",
-		["GiftPoints"] = "Nectar",
-		["SuperGems"] = "Diamonds",
-		["SuperGiftPoints"] = "Ambrosia",
-		["SuperLockKeys"] = "Titan Blood",
-	}
-
 	local firstUseable = false
 	for itemIndex, item in ipairs( CurrentRun.MarketItems ) do
 
 		if not item.SoldOut then
 
 			-- Function modification by hllf: Insert next 15 lines
-			local displayText = ""
-			if item.BuyAmount == 1 then
-				displayText = displayText .. "1 " .. (nameToDisplayTextSingular[item.BuyName] or item.BuyName)
-			else
-				displayText = displayText .. tostring(item.BuyAmount) .. " " .. (nameToDisplayTextPlural[item.BuyName] or item.BuyName)
-			end
-			displayText = displayText .. ":  "
-			if item.CostAmount == 1 then
-				displayText = displayText .. "1 " .. (nameToDisplayTextSingular[item.CostName] or item.CostName)
-			else
-				displayText = displayText .. tostring(item.CostAmount) .. " " .. (nameToDisplayTextPlural[item.CostName] or item.CostName)
-			end
+			local displayText = GameResourceAmount(item.BuyName, item.BuyAmount) .. ": " .. GameResourceAmount(item.CostName, item.CostAmount)
 			if not item.Priority then
-				displayText = displayText .. "  (Special)"
+				displayText = displayText .. " (" .. GameTextName("LimitedTimeOffer") .. ")"
 			end
 
 			screen.NumItemsOffered = screen.NumItemsOffered + 1
@@ -259,7 +229,7 @@ function OnBrokerItemMouseOver(button)
 	if not AccessibilityEnabled or not AccessibilityEnabled() or not button then
 		return
 	end
-	local speech = button.displayText or "Unknown Item"
+	local speech = button.displayText or ""
 	if button.marketItem then
 		if not HasResource(button.marketItem.CostName, button.marketItem.CostAmount) then
 			speech = speech .. ", " .. UIStrings.CannotAfford

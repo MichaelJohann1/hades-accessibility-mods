@@ -4,7 +4,7 @@ Author: Accessibility Layer
 Version: 11
 
 Provides screen reader accessibility for the Game Stats / Run Tracker screen.
-- Speaks "Run Tracker" + category name when screen opens
+- Speaks the title of the screen + category name when screen opens
 - Left/Right changes categories, speaks category name + items
 - Up/Down scrolls pages natively, reads page number + items on that page
 - All speech combined into single TolkSpeak call to prevent interruption
@@ -12,51 +12,38 @@ Provides screen reader accessibility for the Game Stats / Run Tracker screen.
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
 
-local categoryDisplayNames = {
-    ["GameStats_Weapons"] = "Weapons",
-    ["GameStats_All"] = "All Boons",
-    ["GameStats_Boons"] = "God Boons",
-    ["GameStats_WeaponUpgrades"] = "Daedalus Upgrades",
-    ["GameStats_Aspects"] = "Aspects",
-    ["GameStats_Keepsakes"] = "Keepsakes",
-    ["GameStats_RoomRewards"] = "Room Rewards",
-}
-
-local weaponDisplayNames = {
-    ["SwordWeapon"] = "Stygian Blade",
-    ["BowWeapon"] = "Heart-Seeking Bow",
-    ["SpearWeapon"] = "Eternal Spear",
-    ["GunWeapon"] = "Adamant Rail",
-    ["FistWeapon"] = "Twin Fists",
-    ["ShieldWeapon"] = "Shield of Chaos",
-}
+-- "Olympian Boons. "
+local function CategoryName(filter)
+    return (GameTextName(filter) or filter) .. ". "
+end
 
 -- Build a single string with all weapon stats
 local function BuildWeaponStatsString()
     if not WeaponSets or not WeaponSets.HeroMeleeWeapons then return "" end
     local parts = {}
     for _, weaponName in ipairs(WeaponSets.HeroMeleeWeapons) do
-        local displayName = weaponDisplayNames[weaponName] or weaponName
+        local displayName = GameTextName(weaponName) or weaponName
         if not IsWeaponUnlocked or not IsWeaponUnlocked(weaponName) then
-            parts[#parts + 1] = displayName .. " Locked"
+            parts[#parts + 1] = displayName .. ", " .. UIStrings.Locked
         else
             local runs = GetNumRunsWithWeapon and GetNumRunsWithWeapon(weaponName) or 0
             local clears = GetNumRunsClearedWithWeapon and GetNumRunsClearedWithWeapon(weaponName) or 0
-            local item = displayName .. " " .. runs .. " runs " .. clears .. " clears"
+            local item = displayName .. ", " .. string.format(UIStrings.UsedTimesFmt, runs)
+                .. ", " .. string.format(UIStrings.NumClearsFmt, clears)
             local fastestTime = GetFastestRunClearTimeWithWeapon and GetFastestRunClearTimeWithWeapon(CurrentRun, weaponName)
             if fastestTime and fastestTime < 999999 then
-                item = item .. " " .. string.format(UIStrings.BestTimeFmt, math.floor(fastestTime / 60), math.floor(fastestTime % 60))
+                item = item .. ", " .. string.format(UIStrings.BestTimeFmt, GetTimerString(fastestTime, 2))
             end
             local highestHeat = GetHighestShrinePointRunClearWithWeapon and GetHighestShrinePointRunClearWithWeapon(CurrentRun, weaponName)
             if highestHeat and highestHeat > 0 then
-                item = item .. " " .. string.format(UIStrings.HeatLabelFmt, highestHeat)
+                item = item .. ", " .. string.format(UIStrings.HeatLabelFmt, highestHeat)
             end
             parts[#parts + 1] = item
         end
     end
     local result = ""
     for i, p in ipairs(parts) do
-        if i > 1 then result = result .. ", " end
+        if i > 1 then result = result .. ". " end
         result = result .. p
     end
     return result
@@ -131,24 +118,21 @@ local function BuildCurrentPageString(screen)
     for i = startIdx, endIdx do
         local entry = sortedTraits[i]
         if entry then
-            local displayName = GetDisplayName({ Text = entry.Name })
-            if not displayName or displayName == "" or displayName == entry.Name then
-                displayName = entry.Name
-            end
-            local item = displayName .. " " .. string.format(UIStrings.UsedTimesFmt, entry.Count)
+            local displayName = GameTraitName(entry.Name) or GameTextName(entry.Name) or entry.Name
+            local item = displayName .. ", " .. string.format(UIStrings.UsedTimesFmt, entry.Count)
             local stats = traitStats[entry.Name]
             if stats then
                 if stats.NumClears then
-                    item = item .. " " .. string.format(UIStrings.NumClearsFmt, stats.NumClears)
+                    item = item .. ", " .. string.format(UIStrings.NumClearsFmt, stats.NumClears)
                 end
                 if stats.FastestClearTime and stats.FastestClearTime < 999999 then
-                    item = item .. " " .. string.format(UIStrings.BestTimeFmt, math.floor(stats.FastestClearTime / 60), math.floor(stats.FastestClearTime % 60))
+                    item = item .. ", " .. string.format(UIStrings.BestTimeFmt, GetTimerString(stats.FastestClearTime, 2))
                 end
                 if stats.HighestShrinePoints and stats.HighestShrinePoints > 0 then
-                    item = item .. " " .. string.format(UIStrings.HeatLabelFmt, stats.HighestShrinePoints)
+                    item = item .. ", " .. string.format(UIStrings.HeatLabelFmt, stats.HighestShrinePoints)
                 end
             end
-            result = result .. ", " .. item
+            result = result .. ". " .. item
         end
     end
 
@@ -163,8 +147,7 @@ ModUtil.WrapBaseFunction("ShowGameStatsScreen", function(baseFunc)
         thread(function()
             wait(0.2)
             local weaponStr = BuildWeaponStatsString()
-            local catName = categoryDisplayNames["GameStats_Weapons"] or "Weapons"
-            TolkSpeak(UIStrings.RunTracker .. ", " .. string.format(UIStrings.CategoryFmt, catName) .. ", " .. weaponStr)
+            TolkSpeak(GameTextName("GameStatsScreen_Title") .. ". " .. CategoryName("GameStats_Weapons") .. weaponStr)
         end)
     end
     return baseFunc()
@@ -174,25 +157,22 @@ end)
 ModUtil.WrapBaseFunction("GameStatsSelectCategory", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    local catName = categoryDisplayNames[screen.CurrentFilter] or screen.CurrentFilter
     TolkSilence()
-    TolkSpeak(string.format(UIStrings.CategoryFmt, catName) .. ", " .. BuildCurrentPageString(screen))
+    TolkSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
 end)
 
 ModUtil.WrapBaseFunction("GameStatsNextCategory", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    local catName = categoryDisplayNames[screen.CurrentFilter] or screen.CurrentFilter
     TolkSilence()
-    TolkSpeak(string.format(UIStrings.CategoryFmt, catName) .. ", " .. BuildCurrentPageString(screen))
+    TolkSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
 end)
 
 ModUtil.WrapBaseFunction("GameStatsPrevCategory", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    local catName = categoryDisplayNames[screen.CurrentFilter] or screen.CurrentFilter
     TolkSilence()
-    TolkSpeak(string.format(UIStrings.CategoryFmt, catName) .. ", " .. BuildCurrentPageString(screen))
+    TolkSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
 end)
 
 -- Page scroll (Up/Down) — native behavior + read items on new page

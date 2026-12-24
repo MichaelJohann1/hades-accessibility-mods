@@ -10,4 +10,7 @@ namespace SubtitleFiles {
 // from every CSV in a folder. Returns an empty string if there are none.
 std::string BuildLua(const std::wstring& dir, int* count);
 
+// Append s as a quoted Lua string.
+void AppendLuaString(std::string& out, const std::string& s);
+
 }

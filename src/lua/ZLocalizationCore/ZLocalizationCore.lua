@@ -1,364 +1,229 @@
 -- ZLocalizationCore.lua
--- Localization infrastructure for Hades accessibility mods.
--- Loaded LAST (Z prefix ensures alphabetical ordering after all other mods).
--- Provides backup/restore/overlay functions for language switching.
--- Language files are loaded externally by C++ from x64/languages/<code>.lua.
+-- The mods' own words: menu names, button hints and sentences the game has no text
+-- for. Everything the game does show on screen comes from GameText instead.
+-- Loaded last (the Z puts it after all other mods).
+--
+-- {Id} stands for the game's own text with that id, in the game's language. A string
+-- made only of {Id} and %s needs no translation.
+-- {Id!} leaves out the exclamation mark, for use inside a longer sentence.
+-- {Id:Value} is a game text with a blank in it, "Equipped: ...". Value is what the game
+-- calls the blank, without "TempTextData.". The mod fills it in like a %s.
+-- %s is filled in by the mod that uses the string.
 
--- All tables that language files can override.
--- These must be GLOBAL in their respective mods.
-_LocalizableTables = {
-    -- AccessibleBoons.lua
-    "BoonDisplayNames",
-    "GodBoonDescriptions",
-    "HammerDescriptions",
-    "ChaosBlessingDescriptions",
-    "ChaosCurseDescriptions",
-    "GodDisplayNames",
-    "GodFlavorText",
-    "SlotDescriptions",
-    "DuoBoonGods",
-    -- AccessibleMirror.lua
-    "MetaUpgradeDisplayNames",
-    "MetaUpgradeDescriptions",
-    "MirrorFlavorText",
-    "PactFlavorText",
-    -- AccessibleContractor.lua
-    "ContractorItemNames",
-    "ContractorItemDescriptions",
-    "MusicTrackDisplayNames",
-    -- AccessibleKeepsakes.lua
-    "KeepsakeDescriptions",
-    -- AccessibleQuestLog.lua
-    "QuestDescriptions",
-    -- AccessibleWell.lua
-    "WellItemNames",
-    "WellItemDescriptions",
-    -- AccessibleNotifications.lua
-    "LocationDisplayNames",
-    "NPCDisplayNames",
-    "CuePrefixToSpeaker",
-    "FishDisplayNames",
-    "ObjectiveDescriptions",
-    "WeaponDisplayNames",
-    "KeepsakeDisplayNames",
-    "ChoiceDisplayNames",
-    "ResourceDisplayNames",
-    "KeepsakeGiftNames",
-    -- AccessibleTraitTray.lua
-    "AspectDisplayNames",
-    -- AccessiblePool.lua (uses globals from AccessibleBoons)
-    -- AccessibleMusicPlayer.lua
-    "TrackDisplayNames",
-    -- UI strings table
-    "UIStrings",
-}
-
--- English backup storage (populated by _BackupEnglishTables)
-_EnglishBackup = {}
-
--- UI strings table: all inline English text used in TolkSpeak calls.
--- Language files override entries in this table.
-UIStrings = {
-    -- Screen/menu names
+local English = {
+    -- Our own menus
     RewardMenu = "Reward Menu",
     DoorMenu = "Door Menu",
     StoreMenu = "Store Menu",
     ResourceInfo = "Resource Info",
     Relationships = "Relationships",
-    MirrorOfNight = "Mirror of Night",
-    PactOfPunishment = "Pact of Punishment",
-    HouseContractor = "House Contractor",
-    FatedList = "Fated List of Minor Prophecies",
-    RunTracker = "Run Tracker",
-    KeepsakeDisplayCase = "Keepsake Display Case",
-    WellOfCharon = "Well of Charon",
-    WretchedBroker = "Wretched Broker",
-    BoonInventory = "Boon Inventory",
-    PoolOfPurging = "Pool of Purging",
-    PactInfo = "Pact Info",
-    BoonInfo = "Boon Info",
-    MusicPlayer = "Music Player",
-    WeaponAspects = "Weapon Aspects",
-    BoonTray = "Boon Tray",
-    Codex = "Codex",
-    RunHistory = "Run History",
-    RunClear = "Run Clear",
-    ScryingPool = "Scrying Pool",
 
-    -- Rarity
-    Common = "Common",
-    Rare = "Rare",
-    Epic = "Epic",
-    Heroic = "Heroic",
-    Legendary = "Legendary",
-    Duo = "Duo",
-
-    -- Status/labels
-    Locked = "Locked",
-    CannotAfford = "Cannot Afford",
-    Equipped = "Equipped",
-    Acquired = "Acquired",
-    Purchased = "Purchased",
-    Sold = "Sold",
-    Blocked = "Blocked",
-    Active = "Active",
-    MaxLevel = "Max Level",
-    MaxRank = "Max Rank",
-    Free = "Free",
-    SoldOut = "Sold Out",
-    NotUnlocked = "Not Unlocked",
-    UnknownAspect = "Unknown Aspect",
-    RequirementsNotMet = "Locked, requirements not met",
-    Cleared = "Cleared",
-    Died = "Died",
-    CurrentRun = "Current Run",
-
-    -- Resources
-    Darkness = "Darkness",
-    Gemstones = "Gemstones",
-    ChthonicKeys = "Chthonic Keys",
-    Obols = "Obols",
-    Nectar = "Nectar",
-    Ambrosia = "Ambrosia",
-    TitanBlood = "Titan Blood",
-    Diamonds = "Diamonds",
-    Health = "Health",
-    MaxHealth = "Max Health",
-    Healing = "Healing",
-
-    -- Navigation/actions
-    Close = "Close",
-    Reroll = "Reroll",
-    Page = "Page",
-    Of = "of",
-    Level = "Level",
-    Chamber = "Chamber",
-    Heat = "Heat",
-    To = "to",
-    Category = "category",
-
-    -- Combat/health
-    DeathDefiance = "Death Defiance",
-    LuckyTooth = "Lucky Tooth",
-    Killed = "Killed",
-    Armor = "armor",
-    ArmorBroken = "Armor broken",
-
-    -- Boon info
-    AttackBoon = "Attack boon",
-    SpecialBoon = "Special boon",
-    CastBoon = "Cast boon",
-    DashBoon = "Dash boon",
-    CallBoon = "Call boon",
-    Replaces = "Replaces",
-
-    -- Notifications
-    GodModeEnabled = "God Mode enabled",
-    GodModeDisabled = "God Mode disabled",
-    PercentDamageResistance = "percent damage resistance",
-    Gained = "Gained",
-    NewKeepsakeFrom = "New Keepsake from",
-    EquippedKeepsake = "Equipped keepsake",
-    EquippedWeapon = "Equipped weapon",
-    Caught = "Caught",
-    NowPlayingStatus = "Now Playing",
-    PausedStatus = "Paused",
-
-    -- Quest status
-    InProgress = "In Progress",
-    ReadyToCollect = "Ready to Collect",
-    Completed = "Completed",
-
-    -- Contractor
-    WorkOrders = "Work Orders",
-    Available = "available",
-
-    -- Format strings (word order may differ per language)
-    -- %s placeholders for dynamic values
-    MirrorOpenFmt = "Mirror of Night, %s Darkness, %s Chthonic Keys",
-    PactOpenFmt = "Pact of Punishment, %s of %s Heat",
-    StartRunFmt = "Start Run with %s Heat",
-    HealthFmt = "%s health",
-    HealedFmt = "Healed %s, %s health",
-    LostHealthFmt = "Lost %s health, %s remaining",
-    LevelFmt = "Level %s",
-    ChamberFmt = "Chamber %s",
+    -- The game's screens
+    HouseContractor = "{GhostAdminScreen_Title}",
+    FatedList = "{QuestLog}",
+    KeepsakeDisplayCase = "{AwardMenu_Title}",
+    WellOfCharon = "{Store_Title}",
+    WretchedBroker = "{MarketScreen_Title}",
+    PoolOfPurging = "{SellTrait_Title}",
+    BoonInfo = "{AdvancedTooltip}",
+    BoonTrayFmt = "{GodBoonPlural}: %s",
+    WeaponAspectsOpenFmt = "Weapon Aspects, %s. {SuperLockKey}: %s. Up and Down to browse aspects, press to equip or upgrade.",
+    MusicPlayerOpenFmt = "{MusicPlayerScreen_Title}. %s of %s tracks unlocked. Up and Down to browse, press to play or pause.",
+    RunHistoryOpenFmt = "{RunHistoryScreen_Title}. %s past runs. Left and Right to browse.",
+    UpDownBrowse = "Up and Down to browse",
+    Close = "{Shell_Back}",
     PageFmt = "Page %s of %s",
-    GainedFmt = "Gained %s %s",
-    AcquiredFmt = "Acquired: %s",
-    SoldFmt = "Sold %s for %s Obols",
-    EquippedFmt = "Equipped %s",
-    CaughtFmt = "Caught: %s",
-    DeathDefianceFmt = "Death Defiance! %s remaining",
-    LuckyToothFmt = "Lucky Tooth!",
-    NowPlayingFmt = "Now Playing: %s",
-    PausedFmt = "Paused: %s",
-    ResumedFmt = "Resumed: %s",
-    UnlockCostFmt = "%s %s to unlock",
-    FatedPersuasionFmt = "Fated Persuasion, Reroll %s",
-    AddHeatFmt = "Adds %s Heat",
-    RemoveHeatFmt = "Removes %s Heat",
-    SwitchToFmt = "Switch to %s",
-    SwitchedToFmt = "Switched to %s",
-    LockedKeyCostFmt = "Locked, %s Chthonic Keys to unlock",
-    ChaosGateHealthFmt = "Chaos Gate (%s Health)",
-    InfernalGateHealthFmt = "Infernal Gate (%s Health)",
-    MoreEncountersFmt = "%s more %s to next entry",
-    EncountersRemainingFmt = "%s encounters remaining",
-    WeaponUnlockCostFmt = "%s Chthonic Keys to unlock",
-    TitanBloodAvailableFmt = "%s Titan Blood available",
-    ObolsAvailableFmt = "%s Obols available",
-    GemsAvailableFmt = "%s Gemstones available",
-    DarknessAvailableFmt = "%s Darkness available",
-    SurviveForFmt = "Survive for %s seconds",
-    CostHealthFmt = "Costs %s Health",
-    SellForFmt = "Sell for %s Obols",
-    BoonsToSellFmt = "%s boons available to sell",
-    RunOfFmt = "Run %s of %s",
-    DiedInFmt = "Died in %s",
-    GodModeFmt = "God Mode %s%%",
-    TimeFmt = "Time: %s",
-    WeaponFmt = "Weapon: %s",
-    KeepsakeFmt = "Keepsake: %s",
-    CompanionFmt = "Companion: %s",
-    BoonCountFmt = "%s Boons",
-    HeatLabelFmt = "Heat: %s",
-    DarknessLabelFmt = "Darkness: %s",
-    ClearTimeFmt = "Clear Time: %s",
-    RecordTimeFmt = "Record Time: %s",
-    RecordHeatFmt = "Record Heat: %s",
-    WeaponClearsFmt = "Weapon: %s, %s total clears",
-    TotalClearsFmt = "Total Clears: %s",
-    ClearStreakFmt = "Clear Streak: %s",
-    NewTimeRecord = "New Time Record!",
-    NewHeatRecord = "New Heat Record!",
-    NewStreakRecord = "New Streak Record!",
-    EntryOfFmt = "Entry %s of %s",
-    FullyDiscovered = "Fully discovered",
-    ContinueStory = "Continue the story to discover more",
-    TitanBloodUpgradeFmt = "%s Titan Blood to upgrade",
-    TitanBloodUnlockFmt = "%s Titan Blood to unlock",
-    UpgradeAspectFmt = "Upgrade %s. %s Titan Blood",
-    UnlockAspectFmt = "Unlock %s. %s Titan Blood",
-    AspectFmt = "Aspect %s",
     CategoryFmt = "%s category",
-    WeaponAspectsOpenFmt = "Weapon Aspects, %s. %s Titan Blood available. Up and Down to browse aspects, press to equip or upgrade.",
-    MusicPlayerOpenFmt = "Music Player. %s of %s tracks unlocked. Up and Down to browse, press to play or pause.",
-    RunHistoryOpenFmt = "Run History. %s past runs. Left and Right to browse.",
-    BoonTrayFmt = "Boon Tray, %s %s",
-    EscapeAttemptsFmt = "%s escape attempts",
-    FoesVanquishedFmt = "%s foes vanquished",
-    UsedTimesFmt = "used %s times",
-    NumClearsFmt = "%s clears",
-    BestTimeFmt = "Best %sm %ss",
+    EntryOfFmt = "Entry %s of %s",
 
-    -- Damage feedback mode names
+    -- State of an item
+    Locked = "{UseExitDoorWhileLocked}",
+    Equipped = "{Equipped_Subtitle!}",
+    CannotAfford = "{NotEnoughResources!}",
+    Purchased = "Purchased",
+    Blocked = "Blocked",
+    SoldOut = "Sold Out",
+    Free = "Free",
+    MaxLevel = "{MaxUpgrade}",
+    NotUnlocked = "{UseExitDoorWhileLocked}",
+    ActiveRemovable = "Active, can be removed",
+    CanReAdd = "Removed, can be added again",
+    InProgress = "In Progress",
+    ReadyToCollect = "{Objective_TimeChallengeReward}",
+    Completed = "{QuestLog_QuestComplete!}",
+    PreviouslyAcquired = "Previously acquired",
+    NotYetAcquired = "Not yet acquired",
+    LevelFmt = "Level %s",
+    UpToFmt = "up to %s",
+    To = "to",
+
+    -- Keys in game text, "Press {A2} to attack". Used by ControlKeyName in the DLL.
+    MouseLeft = "Left mouse button",
+    MouseRight = "Right mouse button",
+    MouseMiddle = "Middle mouse button",
+    SpaceKey = "Space",
+    NoKey = "no key set",
+
+    -- Buying and changing things. Amounts come with their name, "5 Darkness".
+    CostFmt = "Cost: %s",
+    CostHealthFmt = "Cost: %s {Health}",
+    RefundFmt = "Refund: %s",
+    UnlockCostFmt = "Costs %s to unlock",
+    RewardFmt = "{QuestLogReward:Amount}",
+    RerollCostFmt = "Cost: %s, charges left: %s",
+    UsesLeftFmt = "uses left: %s",
+    ObolsAvailableFmt = "{Currency}: %s",
+    GemsAvailableFmt = "{Gem}: %s",
+    BoonsToSellFmt = "{GodBoonPlural}: %s",
+    SellForFmt = "{UseTraitShop_Unlocked}: %s {Currency}",
+    SoldFmt = "Sold %s for %s {Currency}",
+    SwitchToFmt = "{MetaUpgradeSwap}: %s",
+    SwitchedToFmt = "Switched to %s",
+    AspectFmt = "Aspect %s",
+    TitanBloodUpgradeFmt = "{UseWeaponUpgrade}: %s {SuperLockKey}",
+    TitanBloodUnlockFmt = "Unlock: %s {SuperLockKey}",
+    UpgradeAspectFmt = "Upgrade %s: %s {SuperLockKey}",
+    UnlockAspectFmt = "Unlock %s: %s {SuperLockKey}",
+    UpgradeCompanion = "Upgrade %s to Level %s: %s {SuperGiftPoint}",
+    NotEnoughAmbrosia = "{NotEnoughResources!}",
+    CompanionMaxed = "%s, {MaxUpgrade}",
+    EquipFirstToUpgrade = "equip this Companion first to upgrade",
+    NextGiftFmt = "next: %s",
+    HeartsFmt = "%s hearts",
+    HeartsOfFmt = "%s of %s hearts",
+
+    -- Pact of Punishment
+    HeatOfFmt = "%s of %s {RoomRewardShrinePointDrop}",
+    HeatLabelFmt = "{RoomRewardShrinePointDrop}: %s",
+    AddHeatFmt = "Adds %s {RoomRewardShrinePointDrop}",
+    RemoveHeatFmt = "Removes %s {RoomRewardShrinePointDrop}",
+    HeatTooHigh = "{AboveShrineRewardThreshold}",
+
+    -- Rooms and what is in them
+    ChamberFmt = "{RoomAlt} %s",
+    Stairway = "Stairway",
+    MiniBoss = "Mini-Boss",
+    CharonShop = "{Charon}, {UseStore}",
+    CharacterRoom = "Character Room",
+    Food = "Food",
+    FoodDropped = "Food, dropped",
+    BreakableUrn = "Breakable Urn",
+    CuringPool = "{UsePoisonCure}",
+    SackOfObols = "Sack of {Currency}, {HealthBarElite}",
+    EscapeWindow = "Escape Window",
+    HeadChef = "Head Chef",
+    Bed = "Bed",
+    SeedController = "Seed Controller",
+    WaterCooler = "Water Cooler",
+    OfficePoster = "Office Poster",
+    EldestSigil = "{NyxQuestItem}",
+    DoorToOffice = "Door to Admin Office",
+    PathToGarden = "Path to Garden",
+    ExaminePointFmt = "{UseExamineMisc} %s",
+
+    -- Life, shown as numbers or bars
+    Health = "{Health}",
+    HealthFmt = "%s {Health}",
+    HealthOfFmt = "%s of %s {Health}",
+    HealedFmt = "+%s {HealthRestore}, %s {Health}",
+    LostHealthFmt = "{ChaosAnvilRemove_CombatText!:Name}, %s {Health}",
+    MaxHealthGainFmt = "+%s {HealthUp_Small}",
+    DeathDefianceFmt = "{ExtraChance}! Uses left: %s",
+    LuckyToothFmt = "{ReincarnationTrait}! Uses left: %s",
+    Killed = "Killed",
+    Armor = "{Armor}",
+    ArmorBroken = "Armor broken",
     DamageFeedbackOff = "Damage feedback off",
     DamageFeedbackAudible = "Damage feedback audible healthbars",
     DamageFeedbackDealt = "Damage feedback damage dealt",
     DamageFeedbackCombined = "Damage feedback combined",
+    AttackWarningsOn = "Attack warning tones on",
+    AttackWarningsOff = "Attack warning tones off",
+    CastTonesOn = "Cast tones on",
+    CastTonesOff = "Cast tones off",
 
-    -- Encounter/challenge types
-    InfernalTroveChallenge = "Infernal Trove challenge",
-    ErebusChallenge = "Erebus challenge, clear without taking damage",
-    ThanatosChallenge = "Thanatos challenge, compete for kills",
+    -- Notices during a run
+    AcquiredFmt = "{ChaosAnvilAdd_CombatText!:Name}",
+    EquippedFmt = "{WeaponAcquired:AcquiredWeaponData.Name}",
+    ChooseFmt = "Choose: %s",
+    InfernalTroveChallenge = "{ChallengeSwitch}. {Objective_TimeChallenge}",
+    ErebusChallenge = "{Challenge}. {Objective_PerfectClear}",
+    ThanatosChallenge = "{NPC_Thanatos_01}: compete for kills",
+    SurviveForFmt = "{Objective_SurvivalTimer:RemainingSeconds}",
     MovingPlatforms = "Moving platforms",
-    TightDeadline = "Tight Deadline",
-    TimeExpired = "Time expired! Taking damage, leave now",
-    Encounters = "encounters",
-    Kills = "kills",
-    Uses = "uses",
-    Catches = "catches",
-    Gifts = "gifts",
+    TightDeadline = "{BiomeSpeed}",
+    TimeExpired = "{BiomeTimerExpired}",
+    TimeRemainingFmt = "%s remaining",
+    SecondsFmt = "%s seconds",
+    MinutesFmt = "%s minutes",
+    OneMinute = "1 minute",
 
-    -- Chaos boons
-    Curse = "Curse",
-    Blessing = "Blessing",
-    CurseLasts = "Curse lasts %s encounters",
-
-    -- Boon info
-    PreviouslyAcquired = "Previously acquired",
-    NotYetAcquired = "Not yet acquired",
-    UpToFmt = "up to %s",
-
-    -- Reroll
-    Remaining = "remaining",
-    CostFmt = "Cost: %s",
-
-    -- Quest reward
-    RewardFmt = "Reward: %s %s",
-
-    -- Voice subtitle speaker
+    -- Speakers of subtitles
     Narrator = "Narrator",
+    UnknownSpeaker = "Unknown",
 
-    -- Misc
-    Boons = "Boons",
-    WellItems = "Well items",
-    Boon = "Boon",
-    Charge = "charge",
-    Charges = "charges",
-    DoorToX = "Door to %s",
-    PathToGarden = "Path to Garden",
-    EscapeWindow = "Escape Window (Pact of Punishment)",
-    ExaminePoint = "Examine Point",
-    LockedKeepsake = "Locked keepsake",
-    LockedCompanion = "Locked companion",
-    UpgradeCompanion = "Upgrade %s to Level %s, costs %s Ambrosia",
-    NotEnoughAmbrosia = "not enough Ambrosia",
-    CompanionMaxed = "%s, maximum level",
-    EquipFirstToUpgrade = "equip this Companion first to upgrade",
+    -- Run results, history and records
+    CurrentRun = "Current Run",
+    Died = "Died",
+    RunOfFmt = "{RunHistoryScreen_Num} %s of %s",
     NoEarlierRuns = "No earlier runs",
     NoLaterRuns = "No later runs",
-    UpDownBrowse = "Up and Down to browse",
+    GodModeFmt = "{GodMode} %s%%",
+    TimeFmt = "{RunHistoryScreen_Time}: %s",
+    WeaponFmt = "{RunHistoryScreen_Weapon}: %s",
+    KeepsakeFmt = "{RunHistoryScreen_Keepsake}: %s",
+    CompanionFmt = "{RunHistoryScreen_Assist}: %s",
+    BoonCountFmt = "{RunHistoryScreen_Traits}: %s",
+    DarknessLabelFmt = "{MetaPoint}: %s",
+    ClearTimeFmt = "{RunClearScreen_ClearTime} %s",
+    RecordTimeFmt = "{RunClearScreen_ClearTimeRecord} %s",
+    RecordHeatFmt = "{RunClearScreen_ShrinePointsRecord} %s",
+    WeaponClearsFmt = "{RunHistoryScreen_Weapon}: %s, {RunClearScreen_Header_Clears}: %s",
+    TotalClearsFmt = "{RunClearScreen_TotalClears} %s",
+    ClearStreakFmt = "{RunClearScreen_ClearStreak} %s",
+    UsedTimesFmt = "{GameStatsScreen_Usage}: %s",
+    NumClearsFmt = "{RunClearScreen_Header_Clears}: %s",
+    BestTimeFmt = "{RunClearScreen_Header_RecordClearTime}: %s",
+
+    -- Music stand
+    NowPlayingStatus = "Now Playing",
+    PausedStatus = "{PauseScreen_Title}",
+    NowPlayingFmt = "Now Playing: %s",
+    PausedFmt = "{PauseScreen_Title}: %s",
+    ResumedFmt = "Resumed: %s",
 }
 
--- Back up all current (English) table values.
--- Called once after all mods are loaded, before any language overlay.
-function _BackupEnglishTables()
-    _EnglishBackup = {}
-    for _, name in ipairs(_LocalizableTables) do
-        if _G[name] and type(_G[name]) == "table" then
-            _EnglishBackup[name] = {}
-            for k, v in pairs(_G[name]) do
-                _EnglishBackup[name][k] = v
-            end
-        end
-    end
-end
+local translation = {}
 
--- Restore all tables to their English values from backup.
-function _RestoreEnglish()
-    for name, backup in pairs(_EnglishBackup) do
-        if _G[name] and type(_G[name]) == "table" then
-            -- Clear current entries that were added by a language file
-            -- (in case the language file had keys not in English)
-            -- Then restore from backup
-            for k, _ in pairs(_G[name]) do
-                if backup[k] == nil then
-                    _G[name][k] = nil
-                end
-            end
-            for k, v in pairs(backup) do
-                _G[name][k] = v
-            end
+-- Look-ups have to wait until a string is spoken: the game's text and the language
+-- are loaded after this file.
+UIStrings = setmetatable({}, { __index = function(_, key)
+    local text = translation[key] or English[key]
+    if not text then return nil end
+    local isFormat = text:find("%%s") ~= nil or text:find("{[%w_!]+:") ~= nil
+    return (text:gsub("{([%w_]+)(!?):?([%w_%.]*)}", function(id, plain, blank)
+        local data = blank ~= "" and { [blank] = "\3" } or nil
+        local ok, name = pcall(GameTextName, id, data)
+        -- A prompt, "{I} Examine", without the key
+        local prompt = GameTextNames[id] and GameTextNames[id]:match("^{I}%s*(.+)$")
+        if prompt then name = GameTextResolve(prompt, data) end
+        name = ok and name or id
+        if plain ~= "" then
+            name = name:gsub("^\194\161", ""):gsub("[%s!%.]+$", ""):gsub("\239\188\129$", "")
         end
-    end
-end
+        if isFormat then name = name:gsub("%%", "%%%%"):gsub("\3", "%%s") end
+        return name
+    end))
+end })
 
--- Apply language data from a language file.
--- langData is a table of { tableName = { key = value, ... }, ... }.
--- Restores English first, then overlays the new language.
--- Missing entries in the language file keep their English values.
+-- The DLL calls these when it loads a language: back to English, then the
+-- language's file, which calls _ApplyLanguageData({ UIStrings = { ... } }).
+function _BackupEnglishTables() end
+
+function _RestoreEnglish() translation = {} end
+
 function _ApplyLanguageData(langData)
-    if not langData or type(langData) ~= "table" then return end
-    _RestoreEnglish()
-    for tableName, entries in pairs(langData) do
-        if _G[tableName] and type(_G[tableName]) == "table" and type(entries) == "table" then
-            for k, v in pairs(entries) do
-                _G[tableName][k] = v
-            end
-        end
-    end
+    translation = type(langData) == "table" and langData.UIStrings or {}
 end
 
 -- Default language

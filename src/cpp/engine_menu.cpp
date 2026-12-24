@@ -1,5 +1,5 @@
 #include "engine_menu.h"
-#include "embedded_helptext.h"
+#include "game_text.h"
 #include "logger.h"
 #include "tolk_loader.h"
 #include "vendor/MinHook/MinHook.h"
@@ -495,9 +495,8 @@ std::string LabelFromScreenAndName(void* comp)
     void* svt; char scn[64];
     if (core.size() < 2 || !SafeReadPtr(Member(comp, 0x840), &svt) || !ClassNameOfVtable(svt, scn, sizeof(scn))) return "";
     std::string id = std::string(scn) + "_" + core;
-    const char* d = HelpText::Lookup((id + "Label").c_str());
-    if (!d) d = HelpText::Lookup(id.c_str());
-    return d ? d : "";
+    const std::string label = GameText::Lookup(id + "Label");
+    return label.empty() ? GameText::Lookup(id) : label;
 }
 
 // ---- Controls screen ----
@@ -583,6 +582,53 @@ std::string BindingName(void* screen, void* button)
     return out.empty() ? "unmapped" : out;
 }
 
+// ---- Keys in the game's texts ----
+
+// The names of the keys that BindingName reads from the screen instead.
+std::string PlainKeyName(int key)
+{
+    static const CodeName kOther[] = {
+        { 0, "Escape" }, { 39, "Backslash" }, { 44, "Comma" }, { 45, "Minus" }, { 46, "Period" }, { 101, "Insert" },
+        { 110, "Numpad Multiply" }, { 111, "Minus" }, { 112, "Numpad Plus" }, { 124, "Period" }, { 128, "Caps Lock" },
+        { 131, "Windows" }, { 134, "Windows" }, { 158, "Equals" }, { 171, "Left Bracket" }, { 172, "Right Bracket" },
+        { 173, "Slash" }, { 174, "Apostrophe" }, { 175, "Grave" }, { 176, "Semicolon" },
+    };
+    if ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z')) return std::string(1, (char)key);
+    if (key >= 1 && key <= 12) return "F" + std::to_string(key);
+    if (key >= 114 && key <= 123) return "Numpad " + std::to_string(key - 114);
+    if (key == 0x20) return "SpaceKey";
+    const char* name = FindCode(kPictureKeys, key);
+    if (!name) name = FindCode(kOther, key);
+    return name ? name : "";
+}
+
+// Every action is a static sgg::RemappableControl in the engine's data, which holds the
+// symbol the texts use for it (+0x10, an eastl string such as "{A2}"). Rebinding
+// changes the object in place, so its address is looked up only once.
+struct TextControl { std::string symbol; uint8_t* control; };
+std::vector<TextControl> g_textControls;
+
+void FindTextControls()
+{
+    for (uint32_t i = 0; i + 0xB0 <= g_data.vsize; i += 8) {
+        uint8_t* c = g_data.start + i;
+        const uint8_t* s = c + 0x10;
+        const int length = 23 - s[23];                              // short strings are stored inline
+        if (length < 3 || length > 5 || s[0] != '{' || s[length - 1] != '}' || s[length] != 0) continue;
+        bool ok = c[0x0A] <= 1;
+        for (int k = 1; k < length - 1; k++) ok = ok && (isupper(s[k]) || isdigit(s[k]));
+        const int mouse = MemberInt(c, 0xA8, -2);
+        uint8_t* begin = reinterpret_cast<uint8_t*>(Member(c, 0x70));
+        uint8_t* end   = reinterpret_cast<uint8_t*>(Member(c, 0x78));
+        std::string name;
+        if (!ok || mouse < -1 || mouse > 7 || end < begin || end - begin > 64 || (end - begin) % 4) continue;
+        if (!ReadEastlString(c + 0x28, name) || name.empty()) continue;   // ControlName
+        g_textControls.push_back({ std::string(reinterpret_cast<const char*>(s) + 1, length - 2), c });
+        Log::Debug("[ENGINE-MENU] symbol %s is %s, pad=%d button=%x mouse=%d", g_textControls.back().symbol.c_str(), name.c_str(), c[0x0A], MemberInt(c, 0xA0, -1), mouse);
+    }
+    Log::Info("[ENGINE-MENU] found %d controls with a text symbol", (int)g_textControls.size());
+}
+
 // A control row's action ("Attack") is the "ControlLabel" text box just before
 // its key button in the screen's component list (+0x148).
 std::string ControlAction(void* screen, void* button)
@@ -657,6 +703,7 @@ static ToggleDef g_toggles[] = {
     { "VSyncButton",            "SwapInterval",            true,  false, nullptr }, // on when > 0
     { "FullScreenButton",       "FullScreen",              false, false, nullptr },
     { "NoBorderButton",         "NoBorder",                false, false, nullptr }, // Borderless
+    { "(glyphs)",               "UseGamepadGlyphs",        false, false, nullptr }, // no button: see ControlKeyName
 };
 
 // Every option is registered at startup by a static initializer of the form
@@ -769,8 +816,8 @@ std::string ItemName(void* sel)
 
     std::string helpId;
     if (ReadEastlString(reinterpret_cast<uint8_t*>(sel) + 0x410, helpId) && ValidHelpId(helpId.c_str())) {
-        const char* disp = HelpText::Lookup(helpId.c_str());
-        if (disp && disp[0]) return disp;
+        label = GameText::Lookup(helpId);
+        if (!label.empty()) return label;
     } else helpId.clear();
 
     label = LabelFromScreenAndName(sel);
@@ -1165,6 +1212,38 @@ int Init()
     }
     Log::Info("[ENGINE-MENU] installed %d/%d menu Update hooks", hooked, g_updCount);
     return g_menuCount;
+}
+
+std::string ControlKeyName(const char* symbol)
+{
+    if (!symbol || !g_data.start) return "";
+    static int s_tries = 0;                                         // the controls may not be set up yet
+    if (g_textControls.empty() && s_tries++ < 5) FindTextControls();
+    bool pad = false;
+    for (const ToggleDef& d : g_toggles) {
+        if (d.addr && strcmp(d.option, "UseGamepadGlyphs") == 0) pad = *reinterpret_cast<const uint8_t*>(d.addr) != 0;
+    }
+    bool known = false;
+    for (const TextControl& t : g_textControls) {
+        if (t.symbol != symbol) continue;
+        known = true;
+        std::string name;
+        if (pad) {
+            const char* button = FindCode(kPadButtons, MemberInt(t.control, 0xA0, -1));
+            if (button) name = button;
+        } else {
+            static const char* const kNames[] = { "MouseLeft", "MouseRight", "MouseMiddle" };
+            const int mouse = MemberInt(t.control, 0xA8, -1);
+            const char* other = FindCode(kMouseButtons, mouse);
+            void* first = Member(t.control, 0x70);
+            int32_t key;
+            if (mouse >= 0 && mouse < 3) name = kNames[mouse];
+            else if (other) name = other;
+            else if (first && first != Member(t.control, 0x78) && SafeReadBytes(&key, first, 4)) name = PlainKeyName(key);
+        }
+        if (!name.empty()) return name;
+    }
+    return known ? "NoKey" : "";
 }
 
 void* GetVtable(const char* className)

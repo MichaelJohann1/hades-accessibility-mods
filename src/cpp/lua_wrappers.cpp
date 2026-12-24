@@ -4,6 +4,7 @@
 #include "xinput_proxy.h"
 #include "debug.h"
 #include "audio_feedback.h"
+#include "engine_menu.h"
 #include <string>
 #include <Windows.h>
 
@@ -101,6 +102,16 @@ static int Bridge_IsTraitNavInput(lua_State* L)
     return 1;
 }
 
+// ControlKeyName("A2"): the key the game draws for {A2}, or nil. See engine_menu.h.
+static int Bridge_ControlKeyName(lua_State* L)
+{
+    const char* symbol = lua.tolstring(L, 1, nullptr);
+    std::string name = EngineMenu::ControlKeyName(symbol);
+    if (name.empty()) return 0;
+    lua.pushstring(L, name.c_str());
+    return 1;
+}
+
 // DamageBeep: play a synthesized tone at given frequency and duration
 static int Bridge_DamageBeep(lua_State* L)
 {
@@ -120,6 +131,22 @@ static int Bridge_DamageBeepArmor(lua_State* L)
     if (freq > 0 && dur > 0) {
         AudioFeedback::PlayNoiseTone(freq, dur);
     }
+    return 0;
+}
+
+// AttackWarningTone(pan, volume, isBoss): the tone before an enemy attack. isBoss: 1 or 0.
+static int Bridge_AttackWarningTone(lua_State* L)
+{
+    AudioFeedback::PlayAttackWarning(lua.tonumberx(L, 1, nullptr), lua.tonumberx(L, 2, nullptr),
+                                     lua.tonumberx(L, 3, nullptr) != 0);
+    return 0;
+}
+
+// CastTone(pan, height, volume): the ping that leads to cast ammo on the ground.
+static int Bridge_CastTone(lua_State* L)
+{
+    AudioFeedback::PlayCastTone(lua.tonumberx(L, 1, nullptr), lua.tonumberx(L, 2, nullptr),
+                                lua.tonumberx(L, 3, nullptr));
     return 0;
 }
 
@@ -164,6 +191,9 @@ void RegisterBridge(lua_State* L)
     Log::Debug("RegisterBridge: step 10 - setglobal(IsTraitNavInput)");
     lua.setglobal(L, "IsTraitNavInput");
 
+    lua.pushcclosure(L, Bridge_ControlKeyName, 0);
+    lua.setglobal(L, "ControlKeyName");
+
     Log::Debug("RegisterBridge: step 11 - pushcclosure(DamageBeep)");
     lua.pushcclosure(L, Bridge_DamageBeep, 0);
     lua.setglobal(L, "DamageBeep");
@@ -172,7 +202,13 @@ void RegisterBridge(lua_State* L)
     lua.pushcclosure(L, Bridge_DamageBeepArmor, 0);
     lua.setglobal(L, "DamageBeepArmor");
 
-    Log::Info("Lua bridge registered (TolkSpeak, TolkSpeakQueue, TolkSilence, AccessibilityEnabled, LogEvent, IsTraitNavInput, DamageBeep, DamageBeepArmor)");
+    lua.pushcclosure(L, Bridge_AttackWarningTone, 0);
+    lua.setglobal(L, "AttackWarningTone");
+
+    lua.pushcclosure(L, Bridge_CastTone, 0);
+    lua.setglobal(L, "CastTone");
+
+    Log::Info("Lua bridge registered (TolkSpeak, TolkSpeakQueue, TolkSilence, AccessibilityEnabled, LogEvent, IsTraitNavInput, DamageBeep, DamageBeepArmor, AttackWarningTone, CastTone)");
 }
 
 void ResetRefs()

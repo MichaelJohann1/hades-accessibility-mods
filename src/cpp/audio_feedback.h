@@ -18,4 +18,14 @@ void PlayTone(int frequencyHz, int durationMs);
 // 60% triangle wave + 40% white noise. Same envelope and amplitude as PlayTone.
 void PlayNoiseTone(int frequencyHz, int durationMs);
 
+// Play the tone that warns of an enemy attack. Mixes with the tones above.
+// pan: -1 (left) to 1 (right). volume: 0 to 1.
+// boss: a lower, longer and fuller tone than the one for other enemies.
+void PlayAttackWarning(double pan, double volume, bool boss);
+
+// Play the ping that leads to cast ammo on the ground. Mixes with the tones above.
+// pan: -1 (left) to 1 (right). height: -1 (an octave lower) to 1 (an octave higher).
+// volume: 0 to 1.
+void PlayCastTone(double pan, double height, double volume);
+
 }

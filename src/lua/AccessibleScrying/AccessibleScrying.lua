@@ -25,20 +25,9 @@ ModUtil.WrapBaseFunction("UseWaterBowl", function(baseFunc, usee, args)
 
     -- Speak BEFORE base — baseFunc calls DisplayCosmeticInfo which blocks for ~3 seconds
     if AccessibilityEnabled and AccessibilityEnabled() and numRuns then
-        local parts = { UIStrings.ScryingPool }
-
-        parts[#parts + 1] = string.format(UIStrings.EscapeAttemptsFmt, numRuns)
+        local speech = GameTextName("HouseWaterBowl01") .. ", " .. GameTextName("ScryingPoolMessage") .. " " .. numRuns
         if numKills and numKills > 0 then
-            parts[#parts + 1] = string.format(UIStrings.FoesVanquishedFmt, numKills)
-        end
-
-        local speech = ""
-        for i, part in ipairs(parts) do
-            if i == 1 then
-                speech = part
-            else
-                speech = speech .. ", " .. part
-            end
+            speech = speech .. ", " .. GameTextName("ScryingPoolMessage_2") .. " " .. numKills
         end
 
         TolkSilence()

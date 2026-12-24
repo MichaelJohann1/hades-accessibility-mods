@@ -12,174 +12,16 @@ Provides screen reader accessibility for the Run History Screen.
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
 
--- Strip Hades text formatting tags for clean screen reader output
-local function StripFormatting(text)
-    if not text then return "" end
-    text = text:gsub("{#[^}]*}", "")
-    text = text:gsub("{!Icons%.HealthRestore_Small_Tooltip}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestore_Small}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestoreHome}", " Healing")
-    text = text:gsub("{!Icons%.HealthRestore}", " Healing")
-    text = text:gsub("{!Icons%.Health_Small_Tooltip}", " Health")
-    text = text:gsub("{!Icons%.Health_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthUp_Small}", " Max Health")
-    text = text:gsub("{!Icons%.HealthUp}", " Max Health")
-    text = text:gsub("{!Icons%.HealthDown_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthHome_Small}", " Health")
-    text = text:gsub("{!Icons%.HealthHome}", " Health")
-    text = text:gsub("{!Icons%.Health}", " Health")
-    text = text:gsub("{![^}]*}", "")
-    text = text:gsub("{$[^}]*}", "")
-    text = text:gsub("{[^}]*}", "")
-    text = text:gsub("@%S+", "")
-    text = text:gsub("\\n", " ")
-    text = text:gsub("\n", " ")
-    text = text:gsub("  +", " ")
-    text = text:gsub("^%s+", "")
-    text = text:gsub("%s+$", "")
-    return text
-end
-
--- Safe wrapper for GetDisplayName
-local function SafeGetDisplayName(key)
-    if not key or key == "" then return "" end
-    local ok, result = pcall(GetDisplayName, { Text = key })
-    if ok and result and result ~= "" then
-        return StripFormatting(result)
-    end
-    return ""
-end
-
--- Weapon display names
-local WeaponDisplayNames = {
-    SwordWeapon = "Stygian Blade",
-    SpearWeapon = "Eternal Spear",
-    BowWeapon = "Heart-Seeking Bow",
-    ShieldWeapon = "Shield of Chaos",
-    FistWeapon = "Twin Fists",
-    GunWeapon = "Adamant Rail",
-}
-
--- Aspect display names (trait name -> display name)
-local AspectDisplayNames = {
-    -- Stygian Blade
-    SwordBaseUpgradeTrait = "Aspect of Zagreus",
-    SwordCriticalParryTrait = "Aspect of Nemesis",
-    DislodgeAmmoTrait = "Aspect of Poseidon",
-    SwordConsecrationTrait = "Aspect of Arthur",
-    -- Eternal Spear
-    SpearBaseUpgradeTrait = "Aspect of Zagreus",
-    SpearTeleportTrait = "Aspect of Achilles",
-    SpearWeaveTrait = "Aspect of Hades",
-    SpearSpinTravel = "Aspect of Guan Yu",
-    -- Heart-Seeking Bow
-    BowBaseUpgradeTrait = "Aspect of Zagreus",
-    BowMarkHomingTrait = "Aspect of Chiron",
-    BowLoadAmmoTrait = "Aspect of Hera",
-    BowBondTrait = "Aspect of Rama",
-    -- Shield of Chaos
-    ShieldBaseUpgradeTrait = "Aspect of Zagreus",
-    ShieldRushBonusProjectileTrait = "Aspect of Chaos",
-    ShieldTwoShieldTrait = "Aspect of Zeus",
-    ShieldLoadAmmoTrait = "Aspect of Beowulf",
-    -- Twin Fists
-    FistBaseUpgradeTrait = "Aspect of Zagreus",
-    FistVacuumTrait = "Aspect of Talos",
-    FistWeaveTrait = "Aspect of Demeter",
-    FistDetonateTrait = "Aspect of Gilgamesh",
-    -- Adamant Rail
-    GunBaseUpgradeTrait = "Aspect of Zagreus",
-    GunGrenadeSelfEmpowerTrait = "Aspect of Eris",
-    GunManualReloadTrait = "Aspect of Hestia",
-    GunLoadedGrenadeTrait = "Aspect of Lucifer",
-}
-
--- Clear message display names (reused from AccessibleRunClear)
-local ClearMessageDisplayNames = {
-    ClearNumOne = "The First of Many?",
-    ClearNumTen = "Tenth Time's a Charm",
-    ClearNumFifty = "The Big Five-Oh",
-    ClearNumOneHundred = "Happy Centennial",
-    ClearNumTwoFifty = "Quarter Century",
-    ClearNumFiveHundred = "Five Hundred Patricides",
-    ClearNearDeath = "(Close Call, Though)",
-    ClearFullHealth = "Perfect Clear",
-    ClearTimeFast = "Swiftness of Hermes",
-    ClearTimeVeryFast = "Hermes Would Be Jealous",
-    ClearTimeSlow = "Slow and Steady",
-    ClearMoneyNone = "Poor as a Pauper",
-    ClearMoneyHigh = "Swimming in Cash",
-    ClearMetaPointsInvestedNone = "100% Darkness-Free",
-    ClearNoOlympianBoons = "100% Olympian-Free",
-    ClearAllStoryRooms = "Made Friends Along the Way",
-    ClearAllReprieveRooms = "Fountain Finder Award",
-    ClearAllShopRooms = "Big Shopping Trip, Too",
-    ClearRequiredTraitsZeus = "Disciple of Zeus",
-    ClearRequiredTraitsPoseidon = "Disciple of Poseidon",
-    ClearRequiredTraitsAthena = "Disciple of Athena",
-    ClearRequiredTraitsAres = "Disciple of Ares",
-    ClearRequiredTraitsArtemis = "Disciple of Artemis",
-    ClearRequiredTraitsAphrodite = "Disciple of Aphrodite",
-    ClearRequiredTraitsDionysus = "Disciple of Dionysus",
-    ClearRequiredTraitsHermes = "Disciple of Hermes",
-    ClearRequiredTraitsDemeter = "Disciple of Demeter",
-    ClearRequiredTraitsChaos = "Scion of Chaos",
-    ClearHighMaxHealth = "Minotaur's Toughness",
-    ClearChallengeSwitches = "Trove Taker",
-    ClearDevotionEncounters = "Favored & Envied",
-    ClearShrineChallengeEncounters = "Erebus Gatekeeper",
-    ClearMiniBossEncounters = "Middle-Management Cutter",
-    ClearWeaponsFiredWrath = "Olympus Caller",
-    ClearWeaponsFiredRanged = "Master Caster",
-    ClearSynergyTraits = "Duo Digger",
-    ClearLegendaryTraits = "Pride of Olympus",
-    ClearFishCaught = "Fisher King",
-    ClearConsecutiveLow = "Triathlete",
-    ClearConsecutiveHigh = "Decathlete",
-    ClearHealItems = "Souvla Snacker",
-    ClearStackUpgrades = "Pom-Powered",
-    ClearGiftDrops = "Nose for Nectar",
-    ClearLockKeyDrops = "Chthonic Keymaster",
-    ClearConsolationPrizes = "Onion Eater",
-    ClearManyLastStands = "Death Defier",
-    ClearShutDownThanatos = "Robbed Thanatos",
-    ClearManyTraitsSold = "Boon Purger",
-}
-
--- ============================================================
--- Get biome name from room name prefix
--- ============================================================
-local function GetBiomeName(roomName)
-    if not roomName then return "Unknown" end
-    if roomName:match("^A_") then return "Tartarus"
-    elseif roomName:match("^B_") then return "Asphodel"
-    elseif roomName:match("^C_") then return "Elysium"
-    elseif roomName:match("^D_") then return "Temple of Styx"
-    else return roomName end
-end
-
 -- ============================================================
 -- Get result text for a run
 -- ============================================================
 local function GetRunResult(run)
-    if run.Cleared then
-        return UIStrings.Cleared
+    local id = "RunHistoryScreen_Cleared"
+    if not run.Cleared then
+        local room = RoomData[run.EndingRoomName]
+        id = room and room.ResultText
     end
-
-    -- Try to resolve death location
-    local roomName = run.EndingRoomName
-    if not roomName then return UIStrings.Died end
-
-    -- Try the game's ResultText localization key
-    if RoomData and RoomData[roomName] and RoomData[roomName].ResultText then
-        local resolved = SafeGetDisplayName(RoomData[roomName].ResultText)
-        if resolved ~= "" then
-            return resolved
-        end
-    end
-
-    -- Fall back to biome name
-    return string.format(UIStrings.DiedInFmt, GetBiomeName(roomName))
+    return GameTextName(id) or UIStrings.Died
 end
 
 -- ============================================================
@@ -191,7 +33,7 @@ local function GetRunWeapon(run)
 
     for _, weaponName in ipairs(WeaponSets.HeroMeleeWeapons) do
         if run.WeaponsCache[weaponName] then
-            return WeaponDisplayNames[weaponName] or weaponName
+            return GameTextName(weaponName) or weaponName
         end
     end
     return nil
@@ -206,16 +48,7 @@ local function GetRunAspect(run)
     for traitName, count in pairs(run.TraitCache) do
         local traitData = TraitData and TraitData[traitName]
         if traitData and traitData.IsWeaponEnchantment then
-            -- Try hardcoded name
-            if AspectDisplayNames[traitName] then
-                return AspectDisplayNames[traitName]
-            end
-            -- Try GetDisplayName
-            local resolved = SafeGetDisplayName(traitName)
-            if resolved ~= "" and resolved ~= traitName then
-                return resolved
-            end
-            return traitName
+            return GameTraitName(traitName) or traitName
         end
     end
     return nil
@@ -237,18 +70,8 @@ local function GetRunKeepsake(run)
     end
     if not keepsakeName then return nil end
 
-    -- Try InRackTitle
-    local traitData = TraitData and TraitData[keepsakeName]
-    if traitData and traitData.InRackTitle then
-        local resolved = SafeGetDisplayName(traitData.InRackTitle)
-        if resolved ~= "" then return resolved end
-    end
-
-    -- Try GetDisplayName
-    local resolved = SafeGetDisplayName(keepsakeName)
-    if resolved ~= "" and resolved ~= keepsakeName then return resolved end
-
-    return keepsakeName
+    local traitData = TraitData[keepsakeName]
+    return traitData and GameTextName(traitData.InRackTitle) or GameTraitName(keepsakeName) or keepsakeName
 end
 
 -- ============================================================
@@ -260,9 +83,7 @@ local function GetRunCompanion(run)
     for traitName, count in pairs(run.TraitCache) do
         local traitData = TraitData and TraitData[traitName]
         if traitData and traitData.Slot == "Assist" then
-            local resolved = SafeGetDisplayName(traitName)
-            if resolved ~= "" and resolved ~= traitName then return resolved end
-            return traitName
+            return GameTraitName(traitName) or traitName
         end
     end
     return nil
@@ -288,7 +109,7 @@ end
 -- Build speech for a single run
 -- ============================================================
 local function BuildRunSpeech(run, index)
-    if not run then return "No run data" end
+    if not run then return "" end
 
     local parts = {}
 
@@ -308,11 +129,8 @@ local function BuildRunSpeech(run, index)
 
     -- Clear message
     if run.RunClearMessage and run.RunClearMessage.Name then
-        local msgName = ClearMessageDisplayNames[run.RunClearMessage.Name]
-        if not msgName or msgName == "" then
-            msgName = SafeGetDisplayName(run.RunClearMessage.Name)
-        end
-        if msgName and msgName ~= "" then
+        local msgName = GameTextName(run.RunClearMessage.Name)
+        if msgName then
             parts[#parts + 1] = msgName
         end
     end

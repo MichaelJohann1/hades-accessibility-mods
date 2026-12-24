@@ -36,6 +36,15 @@ void CheckDamageFeedbackToggle(lua_State* L);
 // Call after bridge registration + mod loading (and after Lua state resets).
 void LoadDamageFeedbackState(lua_State* L);
 
+// Poll the keys that turn tones on or off: backslash or R3 (right stick click) for the
+// attack warnings, Ctrl+backslash for the cast tones. Sets the Lua globals _AttackWarnings
+// and _CastTones (default true) and saves them to attack_warnings.flag and cast_tones.flag
+// next to the DLL.
+void CheckToneToggles(lua_State* L);
+
+// Load the saved tone settings and set the Lua globals.
+void LoadToneSettings(lua_State* L);
+
 // Load saved language state from disk and set the Lua global.
 // Also attempts auto-detection from the game's Profile.sjson if no flag file exists.
 // Call after bridge registration + mod loading (and after Lua state resets).
@@ -57,6 +66,11 @@ const char* GetCurrentLanguage();
 // Sets the global SubtitleData table in Lua.
 // Call after bridge registration + mod loading (and after Lua state resets).
 void LoadSubtitleData(lua_State* L);
+
+// Load the game's own names and descriptions from Content/Game/Text.
+// Sets GameTextNames and GameTextDescriptions, which the GameText mod reads.
+// Call right after LoadLanguageState.
+void LoadGameText(lua_State* L);
 
 // Keyboard input source detection for accessibility TraitTray navigation.
 // NOT gated by chaos.dat — always available.
