@@ -6,7 +6,7 @@ This guide will show you how to install and use the Hades accessibility mods.
 
 Note: This guide assumes that you have Hades already installed. If you need help with Hades's installation, your search engine of choice is the answer.
 
-Extra note: This guide will focus on the Steam build because it's the most used client among the blind.
+Extra note: This guide will focus on the Steam build because it's the most used client among the blind. The mods should also work with the game from other PC stores, such as the Epic Games Store, but they are tested on Steam. The installer only finds Steam copies by itself, so for any other store, browse to your game folder.
 
 ## Requirements
 
