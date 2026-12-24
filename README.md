@@ -17,7 +17,7 @@ Extra note: This guide will focus on the Steam build because it's the most used 
 
 ### Using the Installer
 
-Download the installer [here](https://github.com/MichaelJohann1/hades-accessibility-mods-installer/releases/latest/download/HadesAccessibilityInstaller.exe). Run the installer. It will ask you to browse for your game directory. If it already has your game directory shown, just tab to Install and press Enter. There are also 2 checkboxes for the readme and changelog if you'd like to save them to the folder the installer is in. Once the mods are installed, an Open Debug Log Folder button will be available to open the folder containing debug log files. There are also View License and View Original License buttons to view the license files.
+Download the installer [here](https://github.com/MichaelJohann1/hades-accessibility-mods-installer/releases/latest/download/HadesAccessibilityInstaller.exe). Run the installer. It will ask you to browse for your game directory. If it already has your game directory shown, just tab to Install and press Enter. If your game has no x64 folder, the installer puts the files next to Hades.exe in the folder you chose. There are also 2 checkboxes for the readme and changelog if you'd like to save them to the folder the installer is in. Once the mods are installed, an Open Debug Log Folder button will be available to open the folder containing debug log files. There are also View License and View Original License buttons to view the license files.
 
 The installer source code is available in a [separate repository](https://github.com/MichaelJohann1/hades-accessibility-mods-installer).
 
@@ -33,7 +33,7 @@ If you are installing manually, delete the following from your Hades game\Conten
 
 ### Manual Installation
 
-Download the latest mod release [here](https://github.com/MichaelJohann1/hades-accessibility-mods/releases/latest). Copy all the DLL files (xinput1_4.dll, Tolk.dll, nvdaControllerClient64.dll) to your Hades install folder's x64 directory. For example: `C:\Program Files (x86)\Steam\steamapps\common\Hades\x64`
+Download the latest mod release [here](https://github.com/MichaelJohann1/hades-accessibility-mods/releases/latest). Copy all the DLL files (xinput1_4.dll, Tolk.dll, nvdaControllerClient64.dll) to your Hades install folder's x64 directory. For example: `C:\Program Files (x86)\Steam\steamapps\common\Hades\x64`. If your game has no x64 folder, copy them next to Hades.exe.
 
 Those three files are all you need. If you are updating from an older version, you can delete its `languages` and `subtitles` folders from the x64 directory. The mod no longer uses them.
 
