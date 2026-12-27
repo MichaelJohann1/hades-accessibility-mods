@@ -49,8 +49,8 @@ function OpenRelationshipMenu(usee)
     if screen.FirstButtonId then
         TeleportCursor({ DestinationId = screen.FirstButtonId })
         if AccessibilityEnabled and AccessibilityEnabled() and screen.FirstSpeechText then
-            TolkSilence()
-            TolkSpeak(UIStrings.Relationships .. ", " .. screen.FirstSpeechText)
+            PrismSilence()
+            PrismSpeak(UIStrings.Relationships .. ", " .. screen.FirstSpeechText)
         end
     end
 
@@ -100,8 +100,8 @@ function OnRelationshipItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
     local speech = button.displayText or ""
     _Log("[NAV] RelationshipMenu item: " .. speech)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end
 
 function CreateRelationshipText(screen)

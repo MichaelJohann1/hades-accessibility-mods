@@ -224,8 +224,8 @@ ModUtil.WrapBaseFunction("ShowRunHistoryScreen", function(baseFunc)
             speech = speech .. " " .. BuildRunSpeech(initialRun, initialIndex)
         end
 
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 
     baseFunc()
@@ -243,15 +243,15 @@ ModUtil.WrapBaseFunction("RunHistoryPrevRun", function(baseFunc, screen, button)
 
     -- Check if navigation actually happened
     if screen.RunIndex == prevIndex then
-        TolkSilence()
-        TolkSpeak(UIStrings.NoEarlierRuns)
+        PrismSilence()
+        PrismSpeak(UIStrings.NoEarlierRuns)
         return
     end
 
     local run = GameState.RunHistory[screen.RunIndex] or CurrentRun
     local speech = BuildRunSpeech(run, screen.RunIndex)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end)
 
 -- ============================================================
@@ -266,13 +266,13 @@ ModUtil.WrapBaseFunction("RunHistoryNextRun", function(baseFunc, screen, button)
 
     -- Check if navigation actually happened
     if screen.RunIndex == prevIndex then
-        TolkSilence()
-        TolkSpeak(UIStrings.NoLaterRuns)
+        PrismSilence()
+        PrismSpeak(UIStrings.NoLaterRuns)
         return
     end
 
     local run = GameState.RunHistory[screen.RunIndex] or CurrentRun
     local speech = BuildRunSpeech(run, screen.RunIndex)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end)

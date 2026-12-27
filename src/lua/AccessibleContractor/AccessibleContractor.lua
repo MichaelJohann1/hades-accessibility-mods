@@ -59,8 +59,8 @@ ModUtil.WrapBaseFunction("MouseOverGhostAdminItem", function(baseFunc, button)
     local description = GameTextBoxDescription(button.Id) or GameTextDescription(textId, item)
     if description then speech = speech .. ". " .. description end
 
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end)
 
 -- Speak category name + first item name when switching categories
@@ -95,8 +95,8 @@ ModUtil.WrapBaseFunction("DisplayCosmetics", function(baseFunc, screen, slotName
             speech = _contractorOpenSpeech .. ", " .. speech
             _contractorOpenSpeech = nil
         end
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
         -- Suppress the first auto-focused item so category announcement isn't interrupted
         suppressContractorHoverCount = 1
     end

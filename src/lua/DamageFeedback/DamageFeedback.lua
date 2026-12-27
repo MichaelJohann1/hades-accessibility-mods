@@ -156,8 +156,8 @@ ModUtil.WrapBaseFunction("DamageEnemy", function(baseFunc, victim, triggerArgs)
                 for i = 2, #parts do
                     speech = speech .. ", " .. parts[i]
                 end
-                TolkSilence()
-                TolkSpeak(speech)
+                PrismSilence()
+                PrismSpeak(speech)
             end
         end)
         if not sok then

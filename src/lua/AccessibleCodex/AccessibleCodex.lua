@@ -153,8 +153,8 @@ ModUtil.WrapBaseFunction("CodexOpenChapter", function(baseFunc, screen, button, 
                     end
                 end
             end
-            TolkSilence()
-            TolkSpeak(speech)
+            PrismSilence()
+            PrismSpeak(speech)
             -- Suppress the first auto-focused entry so tab announcement isn't interrupted
             suppressCodexEntryHoverCount = 1
         end
@@ -204,7 +204,7 @@ ModUtil.WrapBaseFunction("CodexOpenEntry", function(baseFunc, screen, button)
     local progressText = GetUnlockProgressText(button.ChapterName, button.EntryName, button.EntryData)
 
     -- Build full speech
-    TolkSilence()
+    PrismSilence()
     local speech = entryDisplayName
     if description ~= "" then
         speech = speech .. ": " .. description
@@ -212,7 +212,7 @@ ModUtil.WrapBaseFunction("CodexOpenEntry", function(baseFunc, screen, button)
     if progressText ~= "" then
         speech = speech .. ". " .. progressText
     end
-    TolkSpeak(speech)
+    PrismSpeak(speech)
 end)
 
 -- When cursor highlights an entry button, speak the entry name
@@ -228,8 +228,8 @@ function AccessibleCodexEntryMouseOver(button)
 
     local entryDisplayName = GameTextName(button.EntryName)
     if entryDisplayName and entryDisplayName ~= "" then
-        TolkSilence()
-        TolkSpeak(entryDisplayName)
+        PrismSilence()
+        PrismSpeak(entryDisplayName)
     end
 end
 
@@ -264,7 +264,7 @@ function AccessibleCodexChapterMouseOver(button)
 
     local chapterDisplayName = GameTextName(button.ChapterData.TitleText)
     if chapterDisplayName and chapterDisplayName ~= "" then
-        TolkSilence()
-        TolkSpeak(chapterDisplayName)
+        PrismSilence()
+        PrismSpeak(chapterDisplayName)
     end
 end

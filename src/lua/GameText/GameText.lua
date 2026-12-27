@@ -295,9 +295,9 @@ end
 
 -- Speak now, then the tooltips after it. Whatever is spoken next cuts them off.
 function GameTextSpeak(speech, tips)
-    TolkSilence()
-    TolkSpeak(speech)
-    for _, tip in ipairs(tips or {}) do TolkSpeakQueue(tip) end
+    PrismSilence()
+    PrismSpeak(speech)
+    for _, tip in ipairs(tips or {}) do PrismSpeakQueue(tip) end
 end
 
 -- ---- Resources ----

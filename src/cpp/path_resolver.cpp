@@ -33,46 +33,6 @@ static bool DirectoryExists(const std::wstring& path)
     return (attr != INVALID_FILE_ATTRIBUTES) && (attr & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-static bool FileExists(const std::wstring& path)
-{
-    DWORD attr = GetFileAttributesW(path.c_str());
-    return (attr != INVALID_FILE_ATTRIBUTES) && !(attr & FILE_ATTRIBUTE_DIRECTORY);
-}
-
-static bool SearchFileRecursive(const std::wstring& dir, const wchar_t* filename,
-                                 std::wstring& outPath, int maxDepth)
-{
-    if (maxDepth <= 0) return false;
-
-    // Check this directory
-    std::wstring candidate = dir + L"\\" + filename;
-    if (FileExists(candidate)) {
-        outPath = candidate;
-        return true;
-    }
-
-    // Search subdirectories
-    WIN32_FIND_DATAW fd;
-    std::wstring searchPattern = dir + L"\\*";
-    HANDLE hFind = FindFirstFileW(searchPattern.c_str(), &fd);
-    if (hFind == INVALID_HANDLE_VALUE) return false;
-
-    bool found = false;
-    do {
-        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
-        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
-
-        std::wstring subdir = dir + L"\\" + fd.cFileName;
-        if (SearchFileRecursive(subdir, filename, outPath, maxDepth - 1)) {
-            found = true;
-            break;
-        }
-    } while (FindNextFileW(hFind, &fd));
-
-    FindClose(hFind);
-    return found;
-}
-
 namespace PathResolver {
 
 bool Init()
@@ -117,47 +77,16 @@ const std::wstring& GetGameRootDir()     { return s_gameRoot; }
 const std::wstring& GetModsDir()         { return s_modsDir; }
 const std::wstring& GetInjectedDllDir()  { return s_dllDir; }
 
-SpeechDllPaths FindSpeechDlls()
+bool ReadSetting(const wchar_t* file, bool missing)
 {
-    SpeechDllPaths paths;
-
-    // Search order: exe dir, DLL dir, game root, then recursive from game root
-    auto findDll = [](const wchar_t* name, std::wstring& outPath) -> bool {
-        // 1. Executable directory
-        std::wstring candidate = s_exeDir + L"\\" + name;
-        if (FileExists(candidate)) { outPath = candidate; return true; }
-
-        // 2. Injected DLL directory (if different)
-        if (s_dllDir != s_exeDir) {
-            candidate = s_dllDir + L"\\" + name;
-            if (FileExists(candidate)) { outPath = candidate; return true; }
-        }
-
-        // 3. Game root directory
-        candidate = s_gameRoot + L"\\" + name;
-        if (FileExists(candidate)) { outPath = candidate; return true; }
-
-        // 4. Recursive search from game root (max depth 3)
-        if (SearchFileRecursive(s_gameRoot, name, outPath, 3))
-            return true;
-
-        return false;
-    };
-
-    paths.tolkFound  = findDll(L"Tolk.dll", paths.tolkDll);
-    paths.nvdaFound  = findDll(L"nvdaControllerClient64.dll", paths.nvdaDll);
-    paths.saapiFound = findDll(L"SAAPI64.dll", paths.saapiDll);
-
-    if (paths.tolkFound)  Log::Info("Found Tolk.dll: %ls", paths.tolkDll.c_str());
-    else                  Log::Warn("Tolk.dll not found");
-
-    if (paths.nvdaFound)  Log::Info("Found nvdaControllerClient64.dll: %ls", paths.nvdaDll.c_str());
-    else                  Log::Warn("nvdaControllerClient64.dll not found");
-
-    if (paths.saapiFound) Log::Info("Found SAAPI64.dll: %ls", paths.saapiDll.c_str());
-    else                  Log::Warn("SAAPI64.dll not found");
-
-    return paths;
+    HANDLE h = CreateFileW((s_dllDir + L"\\" + file).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return missing;
+    char value = '1';
+    DWORD bytesRead = 0;
+    ReadFile(h, &value, 1, &bytesRead, nullptr);
+    CloseHandle(h);
+    return value != '0';
 }
 
 }

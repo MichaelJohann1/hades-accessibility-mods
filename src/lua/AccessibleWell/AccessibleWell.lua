@@ -34,8 +34,8 @@ function AccessibleWellItemMouseOver(button)
     if not upgradeData then
         -- Even without Data, still consume pending open speech
         if _wellOpenSpeech then
-            TolkSilence()
-            TolkSpeak(_wellOpenSpeech)
+            PrismSilence()
+            PrismSpeak(_wellOpenSpeech)
             _wellOpenSpeech = nil
         end
         return
@@ -216,7 +216,7 @@ ModUtil.WrapBaseFunction("PurchaseConsumableItem", function(baseFunc, currentRun
 
     if change then
         local itemName = GameTextName(consumableItem.Name)
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak((itemName and itemName .. ": " or "") .. change)
     end
 end)

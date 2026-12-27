@@ -1088,8 +1088,8 @@ CreateRewardButtons(screen, rewards)
 if screen.FirstButtonId then
     TeleportCursor({ DestinationId = screen.FirstButtonId })
     if AccessibilityEnabled and AccessibilityEnabled() and screen.FirstSpeechText then
-        TolkSilence()
-        TolkSpeak(UIStrings.RewardMenu .. ", " .. screen.FirstSpeechText)
+        PrismSilence()
+        PrismSpeak(UIStrings.RewardMenu .. ", " .. screen.FirstSpeechText)
     end
 end
 
@@ -1204,8 +1204,8 @@ function OnRewardItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
     local speech = button.speechText or button.displayText or ""
     _Log("[NAV] RewardMenu item: " .. speech)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end
 
 function GoToReward(screen, button)

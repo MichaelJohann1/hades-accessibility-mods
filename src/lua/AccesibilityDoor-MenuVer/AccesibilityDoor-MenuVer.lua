@@ -65,8 +65,8 @@ function OpenAssesDoorShowerMenu(doors)
         _doorJustOpened = true
         TeleportCursor({ DestinationId = screen.FirstButtonId })
         if AccessibilityEnabled and AccessibilityEnabled() and screen.FirstSpeechText then
-            TolkSilence()
-            TolkSpeak(UIStrings.DoorMenu .. ", " .. screen.FirstSpeechText)
+            PrismSilence()
+            PrismSpeak(UIStrings.DoorMenu .. ", " .. screen.FirstSpeechText)
         end
     end
 
@@ -189,8 +189,8 @@ function OnDoorItemMouseOver(button)
     if _doorJustOpened then _doorJustOpened = false return end
     local speech = button.displayText or ""
     _Log("[NAV] DoorMenu item: " .. speech)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end
 
 function CloseAssesDoorShowerScreen( screen, button )

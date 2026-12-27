@@ -142,7 +142,7 @@ ModUtil.WrapBaseFunction("HandleSellChoiceSelection", function(baseFunc, screen,
     baseFunc(screen, button)
 
     if AccessibilityEnabled and AccessibilityEnabled() then
-        TolkSilence()
-        TolkSpeak(string.format(UIStrings.SoldFmt, BoonName(traitName), value))
+        PrismSilence()
+        PrismSpeak(string.format(UIStrings.SoldFmt, BoonName(traitName), value))
     end
 end)

@@ -5,7 +5,7 @@
 #include "logger.h"
 #include "lua_bindings.h"
 #include "path_resolver.h"
-#include "tolk_loader.h"
+#include "speech.h"
 #include "xinput_proxy.h"
 #include <shlobj.h>
 #include <fstream>
@@ -123,7 +123,7 @@ void CheckDebugKeys(lua_State* L)
 
 // ==================== Localized UI string helper ====================
 // Reads a key from the UIStrings Lua global table and returns it as a wide string
-// for Tolk speech. Falls back to the provided default if the key is missing.
+// for speech. Falls back to the provided default if the key is missing.
 // Uses a static buffer (not thread-safe, but all callers are on the game thread).
 static wchar_t s_uiStringBuf[512];
 
@@ -214,7 +214,7 @@ static void CycleDamageFeedbackMode(lua_State* L)
         // Persist to disk
         SaveDamageFeedbackMode(newMode);
 
-        // Speak confirmation via Tolk (localized from UIStrings)
+        // Speak confirmation through Prism (localized from UIStrings)
         const wchar_t* msg = nullptr;
         switch (newMode) {
             case 0: msg = GetUIString(L, "DamageFeedbackOff", L"Damage feedback off"); break;
@@ -222,7 +222,7 @@ static void CycleDamageFeedbackMode(lua_State* L)
             case 2: msg = GetUIString(L, "DamageFeedbackDealt", L"Damage feedback damage dealt"); break;
             case 3: msg = GetUIString(L, "DamageFeedbackCombined", L"Damage feedback combined"); break;
         }
-        if (msg) TolkLoader::Output(msg, true);
+        if (msg) Speech::Output(msg, true);
         Log::Info("[DAMAGE-FB] Toggle: mode %d", newMode);
     } __except(EXCEPTION_EXECUTE_HANDLER) {
         Log::Warn("[DAMAGE-FB] Toggle crashed: 0x%08X", GetExceptionCode());
@@ -274,24 +274,17 @@ struct ToneSetting {
     bool on;
 };
 
-static ToneSetting s_attackWarnings = { L"\\attack_warnings.flag", "_AttackWarnings", true };
-static ToneSetting s_castTones = { L"\\cast_tones.flag", "_CastTones", true };
+static ToneSetting s_attackWarnings = { L"attack_warnings.flag", "_AttackWarnings", true };
+static ToneSetting s_castTones = { L"cast_tones.flag", "_CastTones", true };
 
 static bool ReadToneSetting(const ToneSetting& setting)
 {
-    HANDLE h = CreateFileW((PathResolver::GetInjectedDllDir() + setting.file).c_str(), GENERIC_READ,
-                           FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (h == INVALID_HANDLE_VALUE) return true;
-    char value = '1';
-    DWORD bytesRead = 0;
-    ReadFile(h, &value, 1, &bytesRead, nullptr);
-    CloseHandle(h);
-    return value != '0';
+    return PathResolver::ReadSetting(setting.file, true);
 }
 
 static void SaveToneSetting(const ToneSetting& setting)
 {
-    HANDLE h = CreateFileW((PathResolver::GetInjectedDllDir() + setting.file).c_str(), GENERIC_WRITE,
+    HANDLE h = CreateFileW((PathResolver::GetInjectedDllDir() + L"\\" + setting.file).c_str(), GENERIC_WRITE,
                            0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE) return;
     char value = setting.on ? '1' : '0';
@@ -348,7 +341,7 @@ void CheckToneToggles(lua_State* L)
             ? GetUIString(L, "AttackWarningsOn", L"Attack warning tones on")
             : GetUIString(L, "AttackWarningsOff", L"Attack warning tones off");
     }
-    if (msg) TolkLoader::Output(msg, true);
+    if (msg) Speech::Output(msg, true);
 }
 
 void LoadToneSettings(lua_State* L)

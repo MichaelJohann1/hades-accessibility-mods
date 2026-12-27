@@ -74,8 +74,8 @@ end
 function AccessibleTraitTrayCloseMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() then return end
     _Log("[NAV] TraitTray: Close")
-    TolkSilence()
-    TolkSpeak(UIStrings.Close)
+    PrismSilence()
+    PrismSpeak(UIStrings.Close)
 end
 
 -- ============================================================
@@ -117,8 +117,8 @@ ModUtil.WrapBaseFunction("ShowAdvancedTooltipScreen", function(baseFunc, args)
 
         -- Announce screen open with trait count
         if traitCount > 0 then
-            TolkSilence()
-            TolkSpeak(string.format(UIStrings.BoonTrayFmt, traitCount))
+            PrismSilence()
+            PrismSpeak(string.format(UIStrings.BoonTrayFmt, traitCount))
         end
     end)
 
@@ -160,6 +160,6 @@ ModUtil.WrapBaseFunction("MouseOverMetaIconTray", function(baseFunc, button)
     if desc then speech = speech .. ". " .. desc end
 
     _Log("[NAV] TraitTray Meta: " .. speech)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end)

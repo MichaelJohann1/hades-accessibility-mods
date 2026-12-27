@@ -54,8 +54,8 @@ ModUtil.WrapBaseFunction("MouseOverQuest", function(baseFunc, button)
         speech = _questLogOpenSpeech .. ", " .. speech
         _questLogOpenSpeech = nil
     end
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end)
 
 -- Speak when the QuestLog screen opens
@@ -73,7 +73,7 @@ ModUtil.WrapBaseFunction("QuestLogScrollUp", function(baseFunc, screen, button)
     if AccessibilityEnabled and AccessibilityEnabled() and screen then
         local page = math.floor(screen.ScrollOffset / screen.ItemsPerPage) + 1
         local totalPages = math.ceil(screen.NumItems / screen.ItemsPerPage)
-        TolkSpeak(string.format(UIStrings.PageFmt, page, totalPages))
+        PrismSpeak(string.format(UIStrings.PageFmt, page, totalPages))
     end
 end)
 
@@ -82,6 +82,6 @@ ModUtil.WrapBaseFunction("QuestLogScrollDown", function(baseFunc, screen, button
     if AccessibilityEnabled and AccessibilityEnabled() and screen then
         local page = math.floor(screen.ScrollOffset / screen.ItemsPerPage) + 1
         local totalPages = math.ceil(screen.NumItems / screen.ItemsPerPage)
-        TolkSpeak(string.format(UIStrings.PageFmt, page, totalPages))
+        PrismSpeak(string.format(UIStrings.PageFmt, page, totalPages))
     end
 end)

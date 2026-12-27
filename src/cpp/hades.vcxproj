@@ -122,40 +122,48 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;HADES_EXPORTS;_WINDOWS;_USRDLL;$(ExtraDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>HADES_EXPORTS;PRISM_STATIC;_WINDOWS;_USRDLL;$(ExtraDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\..;..\..\vendor\MinHook;..\..\vendor\MinHook\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..;..\..\vendor\MinHook;..\..\vendor\MinHook\include;..\..\vendor\prism;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <ModuleDefinitionFile>xinput1_4.def</ModuleDefinitionFile>
+      <!-- Whole archive: the screen readers in prism.lib register themselves, nothing refers to them -->
+      <AdditionalOptions>/WHOLEARCHIVE:"$(ProjectDir)..\..\vendor\prism\prism.lib" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>xmllite.lib;ole32.lib;oleaut32.lib;onecore.lib;runtimeobject.lib;uiautomationcore.lib;rpcrt4.lib;xaudio2.lib;powrprof.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;HADES_EXPORTS;_WINDOWS;_USRDLL;$(ExtraDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;HADES_EXPORTS;PRISM_STATIC;_WINDOWS;_USRDLL;$(ExtraDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\..;..\..\vendor\MinHook;..\..\vendor\MinHook\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..;..\..\vendor\MinHook;..\..\vendor\MinHook\include;..\..\vendor\prism;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <ModuleDefinitionFile>xinput1_4.def</ModuleDefinitionFile>
+      <!-- Whole archive: the screen readers in prism.lib register themselves, nothing refers to them -->
+      <AdditionalOptions>/WHOLEARCHIVE:"$(ProjectDir)..\..\vendor\prism\prism.lib" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>xmllite.lib;ole32.lib;oleaut32.lib;onecore.lib;runtimeobject.lib;uiautomationcore.lib;rpcrt4.lib;xaudio2.lib;powrprof.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <!-- C++ source files -->
@@ -164,7 +172,7 @@
     <ClCompile Include="xinput_proxy.cpp" />
     <ClCompile Include="logger.cpp" />
     <ClCompile Include="path_resolver.cpp" />
-    <ClCompile Include="tolk_loader.cpp" />
+    <ClCompile Include="speech.cpp" />
     <ClCompile Include="lua_bindings.cpp" />
     <ClCompile Include="lua_state_capture.cpp" />
     <ClCompile Include="lua_wrappers.cpp" />
@@ -213,7 +221,7 @@
     <ClInclude Include="xinput_proxy.h" />
     <ClInclude Include="logger.h" />
     <ClInclude Include="path_resolver.h" />
-    <ClInclude Include="tolk_loader.h" />
+    <ClInclude Include="speech.h" />
     <ClInclude Include="lua_bindings.h" />
     <ClInclude Include="lua_state_capture.h" />
     <ClInclude Include="lua_wrappers.h" />

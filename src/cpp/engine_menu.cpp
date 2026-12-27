@@ -1,7 +1,7 @@
 #include "engine_menu.h"
 #include "game_text.h"
 #include "logger.h"
-#include "tolk_loader.h"
+#include "speech.h"
 #include "vendor/MinHook/MinHook.h"
 #include <Windows.h>
 #include <cstdint>
@@ -337,12 +337,12 @@ void Speak(const std::string& text, bool interrupt, const char* what)
 {
     if (text.empty()) return;
     Log::Info("[ENGINE-MENU] %s: \"%.300s\"", what, text.c_str());
-    if (!TolkLoader::IsAvailable()) return;
+    if (!Speech::IsAvailable()) return;
     int n = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
     if (n <= 0) return;
     std::wstring w((size_t)n, L'\0');
     MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, &w[0], n);
-    TolkLoader::Output(w.c_str(), interrupt);
+    Speech::Output(w.c_str(), interrupt);
 }
 
 // ---- Components ----
@@ -533,7 +533,11 @@ static const CodeName kPunctuation[] = {
     { '\\', "Backslash" }, { '[', "Left Bracket" }, { ']', "Right Bracket" }, { '`', "Grave" }, { '=', "Equals" },
 };
 
-// What a control row is bound to. The box shows "?" while the game waits for a
+// True while the game draws controller buttons in its prompts. The game changes this by
+// itself when the player switches between the controller and the keyboard or mouse.
+bool UsingGamepadGlyphs();
+
+// What a control row is bound to on the device in use, like the picture in the row. The box shows "?" while the game waits for a
 // new key, "-" when nothing is bound, and is empty when the key is a picture.
 std::string BindingName(void* screen, void* button)
 {
@@ -548,26 +552,26 @@ std::string BindingName(void* screen, void* button)
     void* control = Member(button, 0xA98);
     if (!control) return text;
 
+    if (UsingGamepadGlyphs()) {                                     // the box can still hold the key here
+        const char* pad = FindCode(kPadButtons, MemberInt(control, 0xA0, -1));
+        return pad ? pad : "unmapped";
+    }
+
     std::vector<std::string> names;
     auto add = [&](const std::string& s) {
         for (const std::string& n : names) if (n == s) return;
         names.push_back(s);
     };
-    if (MemberByte(control, 0x0A)) {                                // UseGamepadButton
-        const char* pad = FindCode(kPadButtons, MemberInt(control, 0xA0, -1));
-        if (pad) add(pad);
-    } else {
-        int32_t keys[4];                                            // OrKeys, vector<int>
-        uint8_t* begin = reinterpret_cast<uint8_t*>(Member(control, 0x70));
-        uint8_t* end   = reinterpret_cast<uint8_t*>(Member(control, 0x78));
-        for (int i = 0; i < 4 && begin && begin + i * 4 + 4 <= end; i++) {
-            if (!SafeReadBytes(&keys[i], begin + i * 4, 4)) break;
-            const char* key = FindCode(kPictureKeys, keys[i]);
-            if (key) add(key);
-        }
-        const char* mouse = FindCode(kMouseButtons, MemberInt(control, 0xA8, -1));
-        if (mouse) add(mouse);
+    int32_t keys[4];                                                // OrKeys, vector<int>
+    uint8_t* begin = reinterpret_cast<uint8_t*>(Member(control, 0x70));
+    uint8_t* end   = reinterpret_cast<uint8_t*>(Member(control, 0x78));
+    for (int i = 0; i < 4 && begin && begin + i * 4 + 4 <= end; i++) {
+        if (!SafeReadBytes(&keys[i], begin + i * 4, 4)) break;
+        const char* key = FindCode(kPictureKeys, keys[i]);
+        if (key) add(key);
     }
+    const char* mouse = FindCode(kMouseButtons, MemberInt(control, 0xA8, -1));
+    if (mouse) add(mouse);
     if (text != "-" && text != "--") {
         const char* mark = text.size() == 1 ? FindCode(kPunctuation, (unsigned char)text[0]) : nullptr;
         std::string shown = mark ? mark : CleanText(text);
@@ -745,6 +749,14 @@ const ToggleDef* FindToggle(void* comp)
     name[sizeof(name) - 1] = 0;
     for (const ToggleDef& d : g_toggles) if (strcmp(name, d.button) == 0) return &d;
     return nullptr;
+}
+
+bool UsingGamepadGlyphs()
+{
+    for (const ToggleDef& d : g_toggles) {
+        if (d.addr && strcmp(d.option, "UseGamepadGlyphs") == 0) return *reinterpret_cast<const uint8_t*>(d.addr) != 0;
+    }
+    return false;
 }
 
 // Save select has one Hell Mode button per slot, but the option only describes
@@ -1219,10 +1231,7 @@ std::string ControlKeyName(const char* symbol)
     if (!symbol || !g_data.start) return "";
     static int s_tries = 0;                                         // the controls may not be set up yet
     if (g_textControls.empty() && s_tries++ < 5) FindTextControls();
-    bool pad = false;
-    for (const ToggleDef& d : g_toggles) {
-        if (d.addr && strcmp(d.option, "UseGamepadGlyphs") == 0) pad = *reinterpret_cast<const uint8_t*>(d.addr) != 0;
-    }
+    const bool pad = UsingGamepadGlyphs();
     bool known = false;
     for (const TextControl& t : g_textControls) {
         if (t.symbol != symbol) continue;

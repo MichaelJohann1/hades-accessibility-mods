@@ -17,7 +17,7 @@ local function _Log(msg) if LogEvent then LogEvent(msg) end end
 ModUtil.WrapBaseFunction("RunClearMessagePresentation", function(baseFunc, screen, message, args)
     if not args and message and AccessibilityEnabled and AccessibilityEnabled() then
         local name = GameTextName(message.Name)
-        if name then TolkSpeak(name) end
+        if name then PrismSpeak(name) end
     end
     return baseFunc(screen, message, args)
 end)
@@ -123,8 +123,8 @@ ModUtil.WrapBaseFunction("ShowRunClearScreen", function(baseFunc)
         end
     end
 
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 
     baseFunc()
 end)

@@ -9,7 +9,7 @@ Use the mod importer to import this mod.
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
 
--- Navigation: same approach as AccessibleBroker (simple OnMouseOver + TolkSpeak).
+-- Navigation: same approach as AccessibleBroker (simple OnMouseOver + PrismSpeak).
 -- No FreeFormSelect config overrides, no boundary threads.
 
 OnControlPressed{ "MoveUp", function(triggerArgs)
@@ -89,8 +89,8 @@ function OpenAssesResourceShowerMenu(usee)
     if screen.FirstButtonId then
         TeleportCursor({ DestinationId = screen.FirstButtonId })
         if AccessibilityEnabled and AccessibilityEnabled() and screen.FirstSpeechText then
-            TolkSilence()
-            TolkSpeak(UIStrings.ResourceInfo .. ", " .. screen.FirstSpeechText)
+            PrismSilence()
+            PrismSpeak(UIStrings.ResourceInfo .. ", " .. screen.FirstSpeechText)
         end
     end
 
@@ -103,8 +103,8 @@ function OnResourceItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
     local speech = button.displayText or ""
     _Log("[NAV] ResourceMenu item: " .. speech)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end
 
 function CreateAssesResourceText(screen)
@@ -168,7 +168,7 @@ function CreateAssesResourceText(screen)
     end
     if GameState.LastAwardTrait ~= nil and HeroHasTrait(GameState.LastAwardTrait) then
         local keepsake = GameState.LastAwardTrait
-        addLine(string.format(UIStrings.KeepsakeFmt, GameTraitName(keepsake)))
+        addLine(string.format(UIStrings.KeepsakeFmt, GameTraitName(keepsake) or keepsake))
         local levelText = string.format(UIStrings.LevelFmt, GetKeepsakeLevel(keepsake)) .. ". "
         if IsKeepsakeMaxed(keepsake) then
             levelText = levelText .. UIStrings.MaxLevel
@@ -184,7 +184,7 @@ function CreateAssesResourceText(screen)
                 remainingUses = traitData.RemainingUses
             end
         end
-        addLine(string.format(UIStrings.CompanionFmt, GameTraitName(GameState.LastAssistTrait))
+        addLine(string.format(UIStrings.CompanionFmt, GameTraitName(GameState.LastAssistTrait) or GameState.LastAssistTrait)
             .. ", " .. string.format(UIStrings.LevelFmt, GetKeepsakeLevel(GameState.LastAssistTrait))
             .. ", " .. string.format(UIStrings.UsesLeftFmt, remainingUses))
     end
@@ -194,7 +194,7 @@ function CreateAssesResourceText(screen)
         local aspect = WeaponUpgradeData[weapon] and WeaponUpgradeData[weapon][index]
         local line = string.format(UIStrings.WeaponFmt, GameTextName(weapon) or weapon)
         if aspect and aspect.TraitName then
-            line = line .. ", " .. GameTraitName(aspect.TraitName)
+            line = line .. ", " .. (GameTraitName(aspect.TraitName) or aspect.TraitName)
         end
         addLine(line .. ", " .. string.format(UIStrings.LevelFmt, GetWeaponUpgradeLevel(weapon, index)))
     end
@@ -217,6 +217,6 @@ end
 
 -- Global: silence speech when ANY screen closes (covers all custom + native menus)
 ModUtil.WrapBaseFunction("OnScreenClosed", function(baseFunc, args)
-    if TolkSilence then TolkSilence() end
+    if PrismSilence then PrismSilence() end
     return baseFunc(args)
 end)

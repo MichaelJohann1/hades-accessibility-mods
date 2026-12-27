@@ -68,8 +68,8 @@ function AccessibleMusicTrackMouseOver(button)
     end
 
     if speech ~= "" then
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 end
 
@@ -90,8 +90,8 @@ ModUtil.WrapBaseFunction("OpenMusicPlayerScreen", function(baseFunc, args)
                 end
             end
         end
-        TolkSilence()
-        TolkSpeak(string.format(UIStrings.MusicPlayerOpenFmt, unlockedCount, totalCount))
+        PrismSilence()
+        PrismSpeak(string.format(UIStrings.MusicPlayerOpenFmt, unlockedCount, totalCount))
     end
 
     baseFunc(args)
@@ -114,12 +114,12 @@ ModUtil.WrapBaseFunction("HandleTrackButtonInput", function(baseFunc, screen, bu
     if not trackName then return end
     local displayName = TrackName(trackName)
 
-    TolkSilence()
+    PrismSilence()
     if MusicPlayerTrackPaused then
-        TolkSpeak(string.format(UIStrings.PausedFmt, displayName))
+        PrismSpeak(string.format(UIStrings.PausedFmt, displayName))
     elseif prevMusic == trackName and prevPaused then
-        TolkSpeak(string.format(UIStrings.ResumedFmt, displayName))
+        PrismSpeak(string.format(UIStrings.ResumedFmt, displayName))
     else
-        TolkSpeak(string.format(UIStrings.NowPlayingFmt, displayName))
+        PrismSpeak(string.format(UIStrings.NowPlayingFmt, displayName))
     end
 end)

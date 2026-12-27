@@ -34,10 +34,14 @@ src/cpp/chaos_hash.h
 __pycache__/
 *.pyc
 
+# Prism speech library (downloaded by scripts/get_prism.ps1)
+/vendor/prism/
+
 # Runtime state files
 subtitle_on.flag
 damage_feedback_mode.flag
 language.flag
+windows_voice.flag
 
 # Release artifacts
 HadesAccessibilityMods*/

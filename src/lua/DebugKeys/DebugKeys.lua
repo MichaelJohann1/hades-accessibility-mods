@@ -136,7 +136,7 @@ thread(function()
                     end
                 end)
                 if AccessibilityEnabled and AccessibilityEnabled() then
-                    TolkSpeak(spawnMsg)
+                    PrismSpeak(spawnMsg)
                 end
             end
 
@@ -211,7 +211,7 @@ thread(function()
                     end
                 end)
                 if AccessibilityEnabled and AccessibilityEnabled() then
-                    TolkSpeak(spawnMsg)
+                    PrismSpeak(spawnMsg)
                 end
             end
 
@@ -283,7 +283,7 @@ thread(function()
                 spawnMsg = spawnMsg .. ", Adamant Rail maxed, 1 billion health"
             end
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
 
@@ -320,7 +320,7 @@ thread(function()
                 spawnMsg = "All companions set to level " .. (newVal + 1)
             end)
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
 
@@ -370,7 +370,7 @@ thread(function()
                 spawnMsg = "Granted " .. count .. " keepsakes at level " .. targetLevel
             end)
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
 
@@ -411,7 +411,7 @@ thread(function()
                 spawnMsg = "Flashback 1 enabled, use the bed"
             end)
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
 
@@ -449,7 +449,7 @@ thread(function()
                 spawnMsg = "Flashback 2 enabled, use the bed"
             end)
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
 
@@ -492,7 +492,7 @@ thread(function()
                 spawnMsg = "Fishing point spawned"
             end)
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
 
@@ -545,7 +545,7 @@ thread(function()
                 end
             end)
             if AccessibilityEnabled and AccessibilityEnabled() then
-                TolkSpeak(spawnMsg)
+                PrismSpeak(spawnMsg)
             end
         end
         wait(0.1)

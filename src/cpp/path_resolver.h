@@ -1,15 +1,6 @@
 #pragma once
 #include <string>
 
-struct SpeechDllPaths {
-    std::wstring tolkDll;
-    std::wstring nvdaDll;
-    std::wstring saapiDll;
-    bool tolkFound   = false;
-    bool nvdaFound   = false;
-    bool saapiFound  = false;
-};
-
 namespace PathResolver {
 
 bool Init();
@@ -19,6 +10,7 @@ const std::wstring& GetGameRootDir();
 const std::wstring& GetModsDir();
 const std::wstring& GetInjectedDllDir();
 
-SpeechDllPaths FindSpeechDlls();
+// Reads a one-character on/off file next to the DLL: 0 is off, anything else is on.
+bool ReadSetting(const wchar_t* file, bool missing);
 
 }

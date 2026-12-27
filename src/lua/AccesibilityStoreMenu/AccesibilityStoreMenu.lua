@@ -80,8 +80,8 @@ function OnStoreItemMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not button then return end
     local speech = button.displayText or ""
     _Log("[NAV] StoreMenu item: " .. speech)
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end
 
 function CreateItemButtons(screen, items)
@@ -168,8 +168,8 @@ function CreateItemButtons(screen, items)
     if screen.FirstButtonId then
         TeleportCursor({ DestinationId = screen.FirstButtonId })
         if AccessibilityEnabled and AccessibilityEnabled() and screen.FirstSpeechText then
-            TolkSilence()
-            TolkSpeak(UIStrings.StoreMenu .. ", " .. screen.FirstSpeechText)
+            PrismSilence()
+            PrismSpeak(UIStrings.StoreMenu .. ", " .. screen.FirstSpeechText)
         end
     end
 end

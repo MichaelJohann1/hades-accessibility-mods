@@ -11,5 +11,7 @@ jobs:
           python-version: '3.12'
       - name: Generate embedded mods
         run: python scripts/generate_embedded_mods.py
+      - name: Get the Prism speech library
+        run: ./scripts/get_prism.ps1
       - name: Build DLL
         run: msbuild src/cpp/hades.vcxproj /p:Configuration=Release /p:Platform=x64

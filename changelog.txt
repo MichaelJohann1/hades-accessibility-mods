@@ -1,5 +1,16 @@
 Hades accessibility mods changelog
 
+*Version 38: Released 12/27/2026
+The mod now speaks through the Prism library instead of Tolk. Prism is built into xinput1_4.dll, so that is the only file the mod needs. Tolk.dll and nvdaControllerClient64.dll are no longer used. Installer 1.13 and newer delete them for you. If you install by hand, you can delete them from the game's x64 folder yourself.
+Screen readers: NVDA, JAWS, ZoomText, System Access and Window-Eyes work as before. ZDSR, BoyPCReader, PC-Talker and SenseReader are new.
+You can now start your screen reader after the game, restart it, or switch to another one, and the mod finds it by itself.
+If no screen reader is running when the game starts, the mod now speaks with your default Windows voice. The readme says how to turn this off.
+Works better with other mods. Text that another mod adds in its own text files is now read, for example the names and descriptions of new boons. A boon, keepsake or aspect that another mod gave no name is read by its internal name, as the game shows it. Before, the name was missing or the resource menu gave an error.
+Installer 1.13 and newer no longer delete your whole Mods folder. They only remove the old versions of these accessibility mods and leave your other mods alone.
+The Controls menu now reads only the keys of the device you are using: the key or mouse button when you play with the keyboard, the button when you play with a controller. Before, it read both, such as "Interact, E or Right Bumper", and for some actions only the controller button.
+If your other mods use an outdated ModUtil, installer 1.13 and newer update it.
+The mod now needs Windows 10 or newer.
+
 *Version 37: Released 12/24/2026
 A short tone now plays just before an enemy or boss attack lands, so you know when to dash. Bosses have their own lower, longer tone. The tone comes from the side the enemy is on, and is quieter when they are further away. It is on by default; press Backslash, or click the right stick (R3) on a controller, to turn it off or on.
 When you throw your Cast, a repeating ping now leads you to the ammo so you can pick it up. It starts when the ammo is on the ground, comes from the side the ammo is on, and gets faster and louder as you get closer. A higher pitch means it is up the screen from you, a lower one that it is down the screen. It is on by default; press Ctrl+Backslash to turn it off or on.

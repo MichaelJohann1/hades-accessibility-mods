@@ -210,12 +210,12 @@ ModUtil.WrapBaseFunction("OpenMarketScreen", function(baseFunc)
 	if screen.FirstButtonId then
 		TeleportCursor({ DestinationId = screen.FirstButtonId })
 		if AccessibilityEnabled and AccessibilityEnabled() and screen.FirstDisplayText then
-			TolkSilence()
+			PrismSilence()
 			local speech = UIStrings.WretchedBroker .. ", " .. screen.FirstDisplayText
 			if screen.FirstMarketItem and not HasResource(screen.FirstMarketItem.CostName, screen.FirstMarketItem.CostAmount) then
 				speech = speech .. ", " .. UIStrings.CannotAfford
 			end
-			TolkSpeak(speech)
+			PrismSpeak(speech)
 		end
 	end
 
@@ -235,6 +235,6 @@ function OnBrokerItemMouseOver(button)
 			speech = speech .. ", " .. UIStrings.CannotAfford
 		end
 	end
-	TolkSilence()
-	TolkSpeak(speech)
+	PrismSilence()
+	PrismSpeak(speech)
 end

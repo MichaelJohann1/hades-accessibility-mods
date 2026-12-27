@@ -47,8 +47,8 @@ ModUtil.WrapBaseFunction("OpenShrineUpgradeMenu", function(baseFunc, args)
         -- button, not an upgrade, so suppressMirrorHoverCount would eat the first
         -- navigation scroll instead of the intended auto-hover
 
-        TolkSilence()
-        TolkSpeak(openSpeech)
+        PrismSilence()
+        PrismSpeak(openSpeech)
     end
     baseFunc(args)
 end)

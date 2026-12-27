@@ -44,7 +44,7 @@ OnMouseOver{ "BoonInfoButton",
             speech = speech .. ". " .. (GameTraitRarity(traitData, "Legendary") or "")
         elseif levels then
             local best = levels.Heroic and "Heroic" or levels.Epic and "Epic" or levels.Rare and "Rare"
-            if best then speech = speech .. ". " .. string.format(UIStrings.UpToFmt, GameTextName(best)) end
+            if best then speech = speech .. ". " .. string.format(UIStrings.UpToFmt, GameTextName(best) or best) end
         end
 
         local description = GameTextBoxDescription(data.DetailsBacking.Id)
@@ -65,8 +65,8 @@ ModUtil.WrapBaseFunction("ShowBoonInfoScreen", function(baseFunc, lootName)
     _Log("[SCREEN-OPEN] Boon Info (ShowBoonInfoScreen) loot=" .. tostring(lootName))
     if AccessibilityEnabled and AccessibilityEnabled() then
         local godName = GameTextName(lootName) or lootName
-        TolkSilence()
-        TolkSpeak(UIStrings.BoonInfo .. ", " .. godName .. ". " .. UIStrings.UpDownBrowse .. ".")
+        PrismSilence()
+        PrismSpeak(UIStrings.BoonInfo .. ", " .. godName .. ". " .. UIStrings.UpDownBrowse .. ".")
     end
 
     baseFunc(lootName)
@@ -85,8 +85,8 @@ ModUtil.WrapBaseFunction("BoonInfoScreenNext", function(baseFunc, screen, button
     local numPerPage = BoonInfoScreenData and BoonInfoScreenData.NumPerPage or 4
     local currentPage = math.ceil(screen.StartingIndex / numPerPage)
     local totalPages = math.ceil(totalTraits / numPerPage)
-    TolkSilence()
-    TolkSpeak(string.format(UIStrings.PageFmt, currentPage, totalPages))
+    PrismSilence()
+    PrismSpeak(string.format(UIStrings.PageFmt, currentPage, totalPages))
 end)
 
 ModUtil.WrapBaseFunction("BoonInfoScreenPrevious", function(baseFunc, screen, button)
@@ -99,6 +99,6 @@ ModUtil.WrapBaseFunction("BoonInfoScreenPrevious", function(baseFunc, screen, bu
     local numPerPage = BoonInfoScreenData and BoonInfoScreenData.NumPerPage or 4
     local currentPage = math.ceil(screen.StartingIndex / numPerPage)
     local totalPages = math.ceil(totalTraits / numPerPage)
-    TolkSilence()
-    TolkSpeak(string.format(UIStrings.PageFmt, currentPage, totalPages))
+    PrismSilence()
+    PrismSpeak(string.format(UIStrings.PageFmt, currentPage, totalPages))
 end)

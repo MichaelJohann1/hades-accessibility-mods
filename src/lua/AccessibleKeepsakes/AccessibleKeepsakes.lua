@@ -87,8 +87,8 @@ OnMouseOver{ "RadioButton",
                 speech = _keepsakeOpenSpeech .. ", " .. speech
                 _keepsakeOpenSpeech = nil
             end
-            TolkSilence()
-            TolkSpeak(speech)
+            PrismSilence()
+            PrismSpeak(speech)
         end
     end
 }
@@ -115,8 +115,8 @@ OnMouseOver{ "LegendaryKeepsakeLockedButton",
             if button.Unavailable then id = id .. "_Locked" end
             if not UIData.AwardMenu.FirstNewLegendary then id = id .. "_Hidden" end
             local speech = TextEntry(id)
-            TolkSilence()
-            TolkSpeak(speech)
+            PrismSilence()
+            PrismSpeak(speech)
         end
     end
 }
@@ -192,8 +192,8 @@ OnMouseOver{ "AssistUpgradeButton",
         end
 
         if speech and speech ~= "" then
-            TolkSilence()
-            TolkSpeak(speech)
+            PrismSilence()
+            PrismSpeak(speech)
         end
     end
 }

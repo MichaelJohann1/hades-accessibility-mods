@@ -7,7 +7,7 @@ Provides screen reader accessibility for the Game Stats / Run Tracker screen.
 - Speaks the title of the screen + category name when screen opens
 - Left/Right changes categories, speaks category name + items
 - Up/Down scrolls pages natively, reads page number + items on that page
-- All speech combined into single TolkSpeak call to prevent interruption
+- All speech combined into single PrismSpeak call to prevent interruption
 --]]
 
 local function _Log(msg) if LogEvent then LogEvent(msg) end end
@@ -143,11 +143,11 @@ end
 ModUtil.WrapBaseFunction("ShowGameStatsScreen", function(baseFunc)
     _Log("[SCREEN-OPEN] Run Tracker (ShowGameStatsScreen)")
     if AccessibilityEnabled and AccessibilityEnabled() then
-        TolkSilence()
+        PrismSilence()
         thread(function()
             wait(0.2)
             local weaponStr = BuildWeaponStatsString()
-            TolkSpeak(GameTextName("GameStatsScreen_Title") .. ". " .. CategoryName("GameStats_Weapons") .. weaponStr)
+            PrismSpeak(GameTextName("GameStatsScreen_Title") .. ". " .. CategoryName("GameStats_Weapons") .. weaponStr)
         end)
     end
     return baseFunc()
@@ -157,35 +157,35 @@ end)
 ModUtil.WrapBaseFunction("GameStatsSelectCategory", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    TolkSilence()
-    TolkSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
+    PrismSilence()
+    PrismSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
 end)
 
 ModUtil.WrapBaseFunction("GameStatsNextCategory", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    TolkSilence()
-    TolkSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
+    PrismSilence()
+    PrismSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
 end)
 
 ModUtil.WrapBaseFunction("GameStatsPrevCategory", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    TolkSilence()
-    TolkSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
+    PrismSilence()
+    PrismSpeak(CategoryName(screen.CurrentFilter) .. BuildCurrentPageString(screen))
 end)
 
 -- Page scroll (Up/Down) — native behavior + read items on new page
 ModUtil.WrapBaseFunction("GameStatsScrollUp", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    TolkSilence()
-    TolkSpeak(BuildCurrentPageString(screen))
+    PrismSilence()
+    PrismSpeak(BuildCurrentPageString(screen))
 end)
 
 ModUtil.WrapBaseFunction("GameStatsScrollDown", function(baseFunc, screen, button)
     baseFunc(screen, button)
     if not AccessibilityEnabled or not AccessibilityEnabled() or not screen then return end
-    TolkSilence()
-    TolkSpeak(BuildCurrentPageString(screen))
+    PrismSilence()
+    PrismSpeak(BuildCurrentPageString(screen))
 end)

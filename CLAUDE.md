@@ -4,15 +4,16 @@
 
 ## Overview
 
-Native C++ accessibility layer for Hades (Supergiant Games) that hooks the game's Lua 5.2 runtime via DLL proxy injection to provide universal screen reader support via Tolk.
+Native C++ accessibility layer for Hades (Supergiant Games) that hooks the game's Lua 5.2 runtime via DLL proxy injection to provide universal screen reader support via Prism.
 
 ## Project Structure
 
 ```
 src/cpp/          C++ DLL source (xinput1_4.dll proxy)
-src/lua/          Lua accessibility mods (30 mods)
+src/lua/          Lua accessibility mods (33 mods)
 src/modutil/      ModUtil v2.10.0 (dependency, loaded first)
 vendor/MinHook/   MinHook hooking library (BSD 2-Clause)
+vendor/prism/     Prism speech library (MPL-2.0; git-ignored, fetched by scripts/get_prism.ps1)
 scripts/          Build and code generation scripts
 ```
 
@@ -34,14 +35,15 @@ scripts/          Build and code generation scripts
 | `audio_feedback.h/cpp` | waveOut tone synthesis for damage feedback |
 | `debug.h/cpp` | Subtitle data loading, damage feedback toggle (Shift+backslash / L3 left-stick), language detection, debug spawn keys (see `DEBUG_KEYS.md`) |
 | `logger.h/cpp` | Thread-safe timestamped file logging |
-| `path_resolver.h/cpp` | Finds exe dir, game root, speech DLLs |
-| `tolk_loader.h/cpp` | Dynamic Tolk.dll loading |
+| `path_resolver.h/cpp` | Finds exe dir, game root; reads on/off setting files next to the DLL |
+| `speech.h/cpp` | Speech and braille through Prism, on its own thread: finds the screen reader, reconnects, falls back to a Windows voice |
 
 ### Key Scripts
 
 | Script | Purpose | When to Run | Required? |
 |--------|---------|-------------|-----------|
 | `build.ps1` | Auto-detects Visual Studio, runs MSBuild (release; debug keys OFF) | Every build | Yes — builds the DLL |
+| `get_prism.ps1` | Downloads the pinned Prism package, checks its SHA-256, and puts `prism.lib` and its headers in `vendor/prism/` | Run by both build scripts; does nothing if the library is there | Yes |
 | `build-debug.ps1` | Builds with debug keys ON (`ENABLE_DEBUG_KEYS`); auto-generates a matched `chaos.dat` + `chaos_hash.h` if missing | Only when you want debug keys for testing | No — developer tool |
 | `generate_embedded_mods.py` | Reads all Lua mod source files from `src/lua/` and ModUtil from `src/modutil/`, generates `embedded_mods.cpp` with all mods as C++ raw string literals. Also writes `languages/*.lua` into `embedded_languages.cpp` | After any Lua mod source or translation change. Must run BEFORE `build.ps1`. | Yes — without this, the DLL has stale Lua code |
 | `generate_language_files.py` | Translates the mod's own strings (the ones the game has no text for). Checks `ui_translations/{lang}.json` against the English strings in `ZLocalizationCore.lua`, reports anything missing, left over or malformed, and writes `languages/{lang}.lua` | After changing a string in `ZLocalizationCore.lua` or a file in `scripts/ui_translations/`. Does not need the game. | Yes for a release: run it before `generate_embedded_mods.py`, because `languages/` is git-ignored |
@@ -53,7 +55,7 @@ scripts/          Build and code generation scripts
 3. **Build**: `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`
 4. **Output**: `src/cpp/x64/Release/xinput1_4.dll`
 5. **Deploy**: Copy DLL to `Steam\steamapps\common\Hades\x64\`. Game must be closed (DLL is locked while running).
-6. **Speech DLLs**: `Tolk.dll` and `nvdaControllerClient64.dll` must also be in the game's `x64/` directory (not in this repo; obtain from a release or the Tolk project).
+6. **No other DLLs**: Prism is linked in statically. Old `Tolk.dll` and `nvdaControllerClient64.dll` files are ignored.
 
 The release zip has no `languages/` or `subtitles/` folder. The DLL ignores those folders if an older version left them behind.
 
@@ -80,7 +82,7 @@ Hades has TWO copies of Lua 5.2:
 1. Hook `lua_pcallk`, `lua_callk`, `lua_getglobal` in `EngineWin64s.dll` via hardcoded patterns + MinHook
 2. Wait 3s for game init
 3. PathResolver::Init() — finds exe dir, game root
-4. TolkLoader::Init() — loads Tolk.dll, speaks startup message
+4. Speech::Init() — starts the speech thread, speaks startup message
 5. LuaBindings::Init() — Phase 1 trampolines for pcallk/callk/getglobal; lua52.dll for all other functions
 6. Wait for Lua state capture via hook callbacks
 7. Install Lua wrappers (deferred retry until game scripts are loaded)
@@ -103,14 +105,23 @@ Six game functions are wrapped via `lua_getglobal` → `luaL_ref` → `lua_pushc
 
 | Function | Purpose |
 |----------|---------|
-| `TolkSpeak(text)` | Speak text (interrupts current speech) |
-| `TolkSpeakQueue(text)` | Speak text (queues, doesn't interrupt) |
-| `TolkSilence()` | Stop current speech |
-| `AccessibilityEnabled()` | Returns true if Tolk is available |
+| `PrismSpeak(text)` | Speak text (interrupts current speech) |
+| `PrismSpeakQueue(text)` | Speak text (queues, doesn't interrupt) |
+| `PrismSilence()` | Stop current speech |
+| `AccessibilityEnabled()` | Returns true once the speech thread runs, with or without a screen reader |
 | `LogEvent(text)` | Write to log file (no speech) |
 | `IsTraitNavInput()` | Returns true if arrow/WASD pressed |
 | `DamageBeep(freq, dur)` | Play synthesized tone |
 | `ArmorHitSound()` | Play embedded armor hit WAV |
+
+### Speech (speech.cpp)
+
+- Every Prism call is made on one thread. A Prism backend is not thread-safe, JAWS uses COM, and a slow screen reader must not hold up the game. `Speech::Output` only puts text in a queue; `interrupt` and `Silence` empty it first.
+- The first running screen reader in Prism's order is used. When speaking fails, the reader is opened again once and the text is repeated, then others are tried. Without a reader the thread looks again every 3 seconds.
+- A Windows voice (OneCore, then SAPI) is used only while no screen reader has been seen since the game started. `windows_voice.flag` containing `0` next to the DLL turns it off.
+- `prism.lib` must be linked with `/WHOLEARCHIVE`: its backends register themselves and nothing refers to them, so the linker would drop them and no screen reader would be found.
+- An open OneCore voice delays the end of the process by 5 seconds. `speech.cpp` hooks `RtlExitUserProcess` to close it first. In `DllMain` it is too late, because the other threads are already gone.
+- Prism's library uses the static runtime, so the project is built with `/MT`.
 
 ### Thread Safety
 
@@ -272,5 +283,5 @@ These are the most important crashes to understand — they inform why the code 
 |-----------|---------|-------------|
 | MinHook | BSD 2-Clause | Compiled in-tree (`vendor/MinHook/`) |
 | ModUtil v2.10.0 | MIT | Embedded in DLL (`src/modutil/`) |
-| Tolk.dll | LGPL | Runtime LoadLibrary (not in repo) |
-| nvdaControllerClient64.dll | GPL | Loaded by Tolk (not in repo) |
+| Prism v0.18.4 | MPL-2.0 | Static library, linked with `/WHOLEARCHIVE` (fetched by `scripts/get_prism.ps1`) |
+

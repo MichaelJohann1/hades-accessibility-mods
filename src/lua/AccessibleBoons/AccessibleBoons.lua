@@ -60,7 +60,7 @@ local function BuildBoonSpeech(button)
     elseif values.Curse and values.Blessing then
         name = GameTextName("ChaosCombo_" .. values.Curse .. "_" .. values.Blessing)
     end
-    parts[2] = name or GameTraitName(data) or GameTextName(data.Name) or ""
+    parts[2] = name or GameTraitName(data) or GameTextName(data.Name) or data.Name or ""
 
     if data.TraitToReplace then
         parts[3] = GameTextName("ReplaceTraitPrefix") .. " " .. (GameTraitName(data.TraitToReplace) or "")
@@ -164,6 +164,6 @@ function AccessibleRerollMouseOver(button)
     elseif button.Cost then
         speech = speech .. ", " .. string.format(UIStrings.RerollCostFmt, button.Cost, CurrentRun.NumRerolls or 0)
     end
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end

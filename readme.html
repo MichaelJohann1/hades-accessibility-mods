@@ -12,6 +12,7 @@
 <h2>Requirements</h2>
 <ul>
 <li>An official copy of Hades</li>
+<li>Windows 10 or newer</li>
 <li>Your preferred screen reader</li>
 </ul>
 
@@ -22,29 +23,36 @@
 <p>The installer source code is available in a <a href="https://github.com/MichaelJohann1/hades-accessibility-mods-installer">separate repository</a>.</p>
 
 <h3>Removing Old Mods</h3>
-<p>If you have any previous version of the accessibility mods installed that used the Content\Mods folder, the installer will automatically detect and remove these old files for you. This includes the Mods folder, modimporter.py, and mod.log. The new version embeds all mods directly in the DLL, so the Content\Mods folder is no longer needed. Having old mods present causes conflicts including game freezes on room transitions and mod menus not opening.</p>
-<p>If you are installing manually, delete the following from your Hades game\Content folder:</p>
+<p>Old versions of these accessibility mods were a set of folders in the game's Content\Mods folder. They are now built into xinput1_4.dll. If the old ones are still there, they run twice and cause problems, such as mod menus not opening.</p>
+<p>The installer (version 1.13 and newer) finds the old accessibility mods and removes only those. It also takes the lines that load them out of the game's scripts. Mods from other people in Content\Mods stay, and so do ModUtil and modimporter.py if you have other mods. If you have no other mods, the installer removes ModUtil and modimporter.py along with our old files.</p>
+<p>Installer versions before 1.13 delete the whole Mods folder. If you use other mods, get the newest installer first.</p>
+<p>If you are installing manually, delete these folders from Content\Mods, if you have them:</p>
 <ul>
-<li>The Mods folder</li>
-<li>modimporter.py</li>
-<li>mod.log (if present)</li>
+<li>Folders whose names start with Accessible</li>
+<li>AccesibilityDoor-MenuVer, AccesibilityResourceMenu and AccesibilityStoreMenu</li>
+<li>GodGaugeSounds, NoTrapDamage, RelationshipMenu and RewardMenu</li>
 </ul>
+<p>Then run modimporter.py again, so the game stops loading them. If you have no other mods, delete the whole Mods folder and modimporter.py after that.</p>
+
+<h3>Using Other Mods</h3>
+<p>You can use this mod together with other mods for Hades. If another mod adds boons, or gods who give them, the boon menu reads their names, descriptions, values and tooltips. This works when the other mod adds its text to the game's text files, as the game itself needs that to show it. A menu that another mod makes itself is not read.</p>
+<p>If a mod uses ModUtil, it needs a current version. With the ModUtil from 2021, the game freezes when you change rooms. The installer (version 1.13 and newer) updates an outdated ModUtil to 2.10.0, the last version for Hades 1. You do not need to run modimporter.py again. The old one is kept in Content\ModUtil-old, and you can delete it once your mods work. If you install by hand, get ModUtil 2.10.0 yourself; versions 3.0 and later are for Hades II.</p>
 
 <h3>Manual Installation</h3>
-<p>Download the latest mod release <a href="https://github.com/MichaelJohann1/hades-accessibility-mods/releases/latest">here</a>. Copy all the DLL files (xinput1_4.dll, Tolk.dll, nvdaControllerClient64.dll) to your Hades install folder's x64 directory. For example: C:\Program Files (x86)\Steam\steamapps\common\Hades\x64. If your game has no x64 folder, copy them next to Hades.exe.</p>
-<p>Those three files are all you need. If you are updating from an older version, you can delete its languages and subtitles folders from the x64 directory. The mod no longer uses them.</p>
+<p>Download the latest mod release <a href="https://github.com/MichaelJohann1/hades-accessibility-mods/releases/latest">here</a>. Copy xinput1_4.dll to your Hades install folder's x64 directory. For example: C:\Program Files (x86)\Steam\steamapps\common\Hades\x64. If your game has no x64 folder, copy it next to Hades.exe.</p>
+<p>That file is all you need. If you are updating from an older version, you can delete Tolk.dll, nvdaControllerClient64.dll and the languages and subtitles folders from the same place. The mod no longer uses them.</p>
 
 <h2>Using the Mods</h2>
-<p>All in-game menus now have screen reader support through Tolk. When you navigate menus, items and descriptions will be spoken automatically by your screen reader.</p>
+<p>All in-game menus have screen reader support. When you navigate menus, items and descriptions will be spoken automatically by your screen reader.</p>
 
 <p>Voice lines are spoken whenever the game's own Subtitles setting is on, with the speaker's name (e.g. "Achilles: I hope you're well, lad."). This includes end-of-conversation remarks, ambient barks, and other voice lines that play outside of the main dialogue system.</p>
 <p>To stop them, turn off Subtitles in the game's Settings menu. The change takes effect on the next line. With Subtitles off, lines that have no recorded voice and dialogue choices are still read. There is no separate mod key for this any more; the backslash key and the right stick click (R3) now turn the attack warning tones on or off.</p>
 <p>The text of these lines comes from the game's own subtitle files, so there is nothing extra to install.</p>
 
-<p>The game's own menus, listed below, are read through Tolk as you navigate. Each menu reads its title when it opens, along with any message it shows. When you close a popup or a submenu, the menu you return to is read again. The text comes from the game, so it is in the game's language.</p>
+<p>The game's own menus, listed below, are read as you navigate. Each menu reads its title when it opens, along with any message it shows. When you close a popup or a submenu, the menu you return to is read again. The text comes from the game, so it is in the game's language.</p>
 <p>Toggles announce whether they are on or off when you reach them, and again when you change them. For example: "Subtitles, toggle, on". Sliders announce their value as a percentage. While you move a slider it stays quiet, then speaks the final value once you stop.</p>
 <p>If the game has help text for an item, it is read after the item's name. Move to another item to skip it. Help text is available in the Pause, Settings, Display, Controls and Save File Select menus. On the pause menu, Quit and Give Up read your save status, such as how long ago your progress was saved.</p>
-<p>On the Save File Select screen, each slot reads everything shown on it, such as your location, escape attempts and when you last played. In the Controls menu, each action reads the key, mouse button or controller button it uses, and reads the new one after you change it. The current resolution, language and save slot are announced as "selected".</p>
+<p>On the Save File Select screen, each slot reads everything shown on it, such as your location, escape attempts and when you last played. In the Controls menu, each action reads the key or mouse button it uses, or the controller button if you are using a controller. It reads the new one after you change it. The current resolution, language and save slot are announced as "selected".</p>
 <p>Menus covered:</p>
 <ul>
 <li>Main Menu / Title Screen</li>
@@ -124,6 +132,11 @@ Note: Press the spacebar to teleport to the selected item on the menu and intera
 <p>With several on the ground, the ping leads to the nearest one. When you are close, the game pulls the ammo to you. The ping pauses during dialogue and in menus, and stops when there is nothing left to pick up.</p>
 <p>The tones are on by default. Press Ctrl+Backslash on the keyboard to turn them off or on; there is no controller button for this. Your choice is saved.</p>
 
+<h2>Screen Readers and Windows Voices</h2>
+<p>The mod speaks through the <a href="https://github.com/ethindp/prism">Prism</a> library, which is built into it. It works with NVDA, JAWS, ZoomText, System Access, Window-Eyes, ZDSR, BoyPCReader, PC-Talker and SenseReader, and also sends the text to your braille display if your screen reader supports that. You can start, close or restart your screen reader while the game is running.</p>
+<p>If none of these is running when the game starts, the mod speaks with your default Windows voice instead. As soon as you start a screen reader, the mod uses that. Once it has used a screen reader, it does not go back to the Windows voice, so nothing else starts talking while your screen reader restarts.</p>
+<p>To never hear the Windows voice, create a text file named windows_voice.flag next to xinput1_4.dll with just the number 0 in it, then restart the game. Delete the file to allow the voice again.</p>
+
 <h2>Passive Mods</h2>
 <p>There are two mods in the package which do not have keystrokes, as they work in the background:</p>
 <ul>
@@ -174,12 +187,13 @@ Note: Press the spacebar to teleport to the selected item on the menu and intera
 
 <h3>Project Structure</h3>
 <pre>src/cpp/          C++ DLL source (xinput1_4.dll proxy)
-src/lua/          Lua accessibility mods (31 mods)
+src/lua/          Lua accessibility mods (33 mods)
 src/modutil/      ModUtil v2.10.0 (dependency)
 vendor/MinHook/   MinHook hooking library
+vendor/prism/     Prism speech library (downloaded by the build script)
 scripts/          Build and code generation scripts</pre>
-<p>The DLL works by proxying xinput1_4.dll. The game loads it thinking it's XInput, and it forwards those calls to the real system DLL while also hooking the game's Lua 5.2 runtime to add screen reader support via Tolk.</p>
-<p>All 31 Lua accessibility mods plus ModUtil are embedded directly into the DLL as C++ string literals. There are no external .lua files to deploy, just the DLL and the screen reader DLLs.</p>
+<p>The DLL works by proxying xinput1_4.dll. The game loads it thinking it's XInput, and it forwards those calls to the real system DLL while also hooking the game's Lua 5.2 runtime to add screen reader support. Speech goes through <a href="https://github.com/ethindp/prism">Prism</a>, which is linked into the DLL.</p>
+<p>All 33 Lua accessibility mods plus ModUtil are embedded directly into the DLL as C++ string literals. There are no external .lua files to deploy, just the DLL.</p>
 
 <h3>Build Steps</h3>
 <ol>
@@ -190,19 +204,14 @@ cd hades-accessibility-mods</pre></li>
 <pre>python scripts/generate_language_files.py</pre></li>
 <li>Generate the embedded mods file. This reads all Lua source files from src/lua/ and src/modutil/ and generates src/cpp/embedded_mods.cpp containing the Lua source as C++ raw string literals:
 <pre>python scripts/generate_embedded_mods.py</pre></li>
-<li>Build the DLL using the included build script. It auto-detects your Visual Studio installation:
+<li>Build the DLL using the included build script. It auto-detects your Visual Studio installation. The first time, it also runs scripts/get_prism.ps1, which downloads the Prism speech library (84 MB) and checks it:
 <pre>powershell -ExecutionPolicy Bypass -File scripts/build.ps1</pre>
-Alternatively, open hades.slnx in Visual Studio and build the Release x64 configuration.</li>
+Alternatively, run scripts/get_prism.ps1 once, then open hades.slnx in Visual Studio and build the Release x64 configuration.</li>
 </ol>
 <p>The built xinput1_4.dll will be in the src/cpp/x64/Release/ directory.</p>
 
 <h3>Deploying After Building</h3>
-<p>Copy the following files to your Hades install folder's x64/ directory (e.g. C:\Program Files (x86)\Steam\steamapps\common\Hades\x64\):</p>
-<ul>
-<li>xinput1_4.dll — the built accessibility DLL (from src/cpp/x64/Release/)</li>
-<li>Tolk.dll — screen reader abstraction library (not included in the repo; obtain from the <a href="https://github.com/ndarilek/tolk">Tolk project</a> or a previous release)</li>
-<li>nvdaControllerClient64.dll — NVDA screen reader client (obtain from <a href="https://www.nvaccess.org/">NVDA</a> or a previous release)</li>
-</ul>
+<p>Copy xinput1_4.dll from src/cpp/x64/Release/ to your Hades install folder's x64/ directory (e.g. C:\Program Files (x86)\Steam\steamapps\common\Hades\x64\).</p>
 <p>Translations are compiled into the DLL, and game text and voice line text are read from the game's own files, so there is nothing else to copy.</p>
 
 <h3>Other Build Scripts</h3>
@@ -220,12 +229,13 @@ Alternatively, open hades.slnx in Visual Studio and build the Release x64 config
 <p>A CLAUDE.md file is included in this repository with detailed architecture documentation, crash history, and codebase conventions. If you use <a href="https://claude.ai/claude-code">Claude Code</a> for development, it will automatically read this file for context.</p>
 
 <h2>License</h2>
-<p>This project is licensed under the GNU General Public License v3.0. The original Lua accessibility mods by hllf (2021) are licensed under the MIT License. Third-party components (MinHook, ModUtil) retain their original licenses.</p>
+<p>This project is licensed under the GNU General Public License v3.0. The original Lua accessibility mods by hllf (2021) are licensed under the MIT License. Third-party components (MinHook, ModUtil, Prism and the libraries in it) retain their original licenses.</p>
 
 <h2>Credits</h2>
 <p>This mod was made by Michael Johann with help from Claude.</p>
 <p>Huge thanks to the original devs hllf and JLove. Without you this could not have been done!</p>
 <p>Huge thanks to Hamada for showing that adding Tolk support to the in-game menus of Hades was possible and providing the skeleton for the DLL.</p>
+<p>Speech library: <a href="https://github.com/ethindp/prism">Prism</a> by Ethin Probst and contributors.</p>
 <p>NVDA Instant Translate addon: Alexy Sadovoy, Beqa Gozalishvili, Mesar Hameed, Alberto Buffolino and other NVDA contributors.</p>
 <p>ReadMe author: Ryok, updated by Michael Johann.</p>
 </body>

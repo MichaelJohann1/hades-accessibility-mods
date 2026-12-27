@@ -4,7 +4,7 @@ Author: Accessibility Layer
 Version: 2
 
 Provides screen reader accessibility for the Scrying Pool (HouseWaterBowl01) in the bedroom.
-- Wraps UseWaterBowl to speak run attempts and enemy kills via TolkSpeak
+- Wraps UseWaterBowl to speak run attempts and enemy kills via PrismSpeak
 - Speech is BEFORE baseFunc because DisplayCosmeticInfo has ~3 seconds of wait() calls
 - The native function uses DisplayCosmeticInfo which creates a temporary speech bubble
   that auto-fades after 3 seconds — no close needed, just walk away.
@@ -30,8 +30,8 @@ ModUtil.WrapBaseFunction("UseWaterBowl", function(baseFunc, usee, args)
             speech = speech .. ", " .. GameTextName("ScryingPoolMessage_2") .. " " .. numKills
         end
 
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 
     baseFunc(usee, args)

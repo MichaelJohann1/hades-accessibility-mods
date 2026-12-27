@@ -1,7 +1,7 @@
 #include "accessibility_core.h"
 #include "logger.h"
 #include "path_resolver.h"
-#include "tolk_loader.h"
+#include "speech.h"
 #include "lua_bindings.h"
 #include "lua_state_capture.h"
 #include "lua_wrappers.h"
@@ -77,13 +77,13 @@ static bool TryRegisterBridge(lua_State* L)
     }
 }
 
-// Probe TolkSpeak to detect if Lua globals were reset (e.g. App::Reset).
-// Returns true if TolkSpeak is nil or missing (i.e. state was reset).
+// Probe PrismSpeak to detect if Lua globals were reset (e.g. App::Reset).
+// Returns true if PrismSpeak is nil or missing (i.e. state was reset).
 static bool IsLuaStateReset(lua_State* L)
 {
     int bridgeType = LUA_TNONE;
     __try {
-        lua.getglobal(L, "TolkSpeak");
+        lua.getglobal(L, "PrismSpeak");
         bridgeType = lua.type(L, -1);
         lua_pop(L, 1);
     } __except(EXCEPTION_EXECUTE_HANDLER) {
@@ -341,20 +341,9 @@ DWORD WINAPI WorkerThread(LPVOID)
     }
 #endif
 
-    // Phase 4: Tolk integration
-    SpeechDllPaths speechPaths = PathResolver::FindSpeechDlls();
-
-    if (speechPaths.tolkFound) {
-        if (TolkLoader::Init(speechPaths.tolkDll.c_str())) {
-            TolkLoader::Load();
-
-            if (TolkLoader::IsLoaded()) {
-                Log::Info("Screen reader connected");
-                TolkLoader::Output(L"Hades accessibility ready", true);
-            }
-        }
-    } else {
-        Log::Warn("Tolk.dll not found - speech output disabled");
+    // Phase 4: Speech
+    if (Speech::Init(PathResolver::ReadSetting(L"windows_voice.flag", true))) {
+        Speech::Output(L"Hades accessibility ready", true);
     }
 
     // Phase 4b: Audio feedback (waveOut for damage tones)
@@ -408,17 +397,17 @@ DWORD WINAPI WorkerThread(LPVOID)
 
         // After bridge is registered, periodically check if Lua state was reset
         // (e.g. sgg::App::Reset on save load / starting a run).
-        // If TolkSpeak is nil, globals were reinitialized - re-register bridge.
+        // If PrismSpeak is nil, globals were reinitialized - re-register bridge.
         if (s_bridgeRegistered.load()) {
             int checkCount = ++s_resetCheckCount;
             if (checkCount % 50 == 0) {
                 if (IsLuaStateReset(L)) {
-                    Log::Info("[RELOAD] Lua state reset detected (TolkSpeak gone) - re-registering bridge + reloading mods");
+                    Log::Info("[RELOAD] Lua state reset detected (PrismSpeak gone) - re-registering bridge + reloading mods");
                     LuaWrappers::ResetRefs();
                     s_bridgeRegistered.store(false);
                     s_resetCheckCount.store(0);
-                    if (TolkLoader::IsAvailable()) {
-                        TolkLoader::Output(L"Re-initializing accessibility", true);
+                    if (Speech::IsAvailable()) {
+                        Speech::Output(L"Re-initializing accessibility", true);
                     }
                 }
             }
@@ -472,8 +461,8 @@ DWORD WINAPI WorkerThread(LPVOID)
             // Load voice line text from the game's subtitle files
             Debug::LoadSubtitleData(L);
 
-            if (TolkLoader::IsAvailable()) {
-                TolkLoader::Output(L"Mods ready", true);
+            if (Speech::IsAvailable()) {
+                Speech::Output(L"Mods ready", true);
             }
         }
     });
@@ -498,7 +487,7 @@ void Shutdown()
     LuaStateCapture::SetPostPcallCallback(nullptr);
     LuaStateCapture::RemoveHook();
     AudioFeedback::Shutdown();
-    TolkLoader::Shutdown();
+    Speech::Shutdown();
     Log::Info("Shutdown complete");
     Log::Shutdown();
 

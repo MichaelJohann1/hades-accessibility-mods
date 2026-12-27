@@ -1,5 +1,5 @@
 #include "lua_wrappers.h"
-#include "tolk_loader.h"
+#include "speech.h"
 #include "logger.h"
 #include "xinput_proxy.h"
 #include "debug.h"
@@ -22,7 +22,7 @@ static int Bridge_LogEvent(lua_State* L)
     return 0;
 }
 
-static int Bridge_TolkSpeak(lua_State* L)
+static int Bridge_PrismSpeak(lua_State* L)
 {
     const char* text = lua.tolstring(L, 1, nullptr);
     if (text) {
@@ -31,16 +31,16 @@ static int Bridge_TolkSpeak(lua_State* L)
         if (wideLen > 0) {
             std::wstring wide(wideLen - 1, L'\0');
             MultiByteToWideChar(CP_UTF8, 0, text, -1, wide.data(), wideLen);
-            TolkLoader::Output(wide.c_str(), true);
+            Speech::Output(wide.c_str(), true);
         }
     }
     return 0;
 }
 
-// TolkSpeakQueue: same as TolkSpeak but queues instead of interrupting.
+// PrismSpeakQueue: same as PrismSpeak but queues instead of interrupting.
 // Use for notifications (resource pickups, boon acquisition) that shouldn't
-// cut off other speech. Menu navigation still uses TolkSpeak (interrupt).
-static int Bridge_TolkSpeakQueue(lua_State* L)
+// cut off other speech. Menu navigation still uses PrismSpeak (interrupt).
+static int Bridge_PrismSpeakQueue(lua_State* L)
 {
     const char* text = lua.tolstring(L, 1, nullptr);
     if (text) {
@@ -49,23 +49,23 @@ static int Bridge_TolkSpeakQueue(lua_State* L)
         if (wideLen > 0) {
             std::wstring wide(wideLen - 1, L'\0');
             MultiByteToWideChar(CP_UTF8, 0, text, -1, wide.data(), wideLen);
-            TolkLoader::Output(wide.c_str(), false);
+            Speech::Output(wide.c_str(), false);
         }
     }
     return 0;
 }
 
-static int Bridge_TolkSilence(lua_State* L)
+static int Bridge_PrismSilence(lua_State* L)
 {
     (void)L;
     Log::Info("[SILENCE]");
-    TolkLoader::Silence();
+    Speech::Silence();
     return 0;
 }
 
 static int Bridge_AccessibilityEnabled(lua_State* L)
 {
-    lua.pushboolean(L, TolkLoader::IsAvailable() ? 1 : 0);
+    lua.pushboolean(L, Speech::IsAvailable() ? 1 : 0);
     return 1;
 }
 
@@ -161,20 +161,20 @@ void RegisterBridge(lua_State* L)
     Log::Debug("RegisterBridge: pushcclosure=%p setglobal=%p L=%p top=%d",
                (void*)lua.pushcclosure, (void*)lua.setglobal, L, lua.gettop(L));
 
-    Log::Debug("RegisterBridge: step 1 - pushcclosure(TolkSpeak)");
-    lua.pushcclosure(L, Bridge_TolkSpeak, 0);
-    Log::Debug("RegisterBridge: step 2 - setglobal(TolkSpeak)");
-    lua.setglobal(L, "TolkSpeak");
+    Log::Debug("RegisterBridge: step 1 - pushcclosure(PrismSpeak)");
+    lua.pushcclosure(L, Bridge_PrismSpeak, 0);
+    Log::Debug("RegisterBridge: step 2 - setglobal(PrismSpeak)");
+    lua.setglobal(L, "PrismSpeak");
 
-    Log::Debug("RegisterBridge: step 2b - pushcclosure(TolkSpeakQueue)");
-    lua.pushcclosure(L, Bridge_TolkSpeakQueue, 0);
-    Log::Debug("RegisterBridge: step 2c - setglobal(TolkSpeakQueue)");
-    lua.setglobal(L, "TolkSpeakQueue");
+    Log::Debug("RegisterBridge: step 2b - pushcclosure(PrismSpeakQueue)");
+    lua.pushcclosure(L, Bridge_PrismSpeakQueue, 0);
+    Log::Debug("RegisterBridge: step 2c - setglobal(PrismSpeakQueue)");
+    lua.setglobal(L, "PrismSpeakQueue");
 
-    Log::Debug("RegisterBridge: step 3 - pushcclosure(TolkSilence)");
-    lua.pushcclosure(L, Bridge_TolkSilence, 0);
-    Log::Debug("RegisterBridge: step 4 - setglobal(TolkSilence)");
-    lua.setglobal(L, "TolkSilence");
+    Log::Debug("RegisterBridge: step 3 - pushcclosure(PrismSilence)");
+    lua.pushcclosure(L, Bridge_PrismSilence, 0);
+    Log::Debug("RegisterBridge: step 4 - setglobal(PrismSilence)");
+    lua.setglobal(L, "PrismSilence");
 
     Log::Debug("RegisterBridge: step 5 - pushcclosure(AccessibilityEnabled)");
     lua.pushcclosure(L, Bridge_AccessibilityEnabled, 0);
@@ -208,7 +208,7 @@ void RegisterBridge(lua_State* L)
     lua.pushcclosure(L, Bridge_CastTone, 0);
     lua.setglobal(L, "CastTone");
 
-    Log::Info("Lua bridge registered (TolkSpeak, TolkSpeakQueue, TolkSilence, AccessibilityEnabled, LogEvent, IsTraitNavInput, DamageBeep, DamageBeepArmor, AttackWarningTone, CastTone)");
+    Log::Info("Lua bridge registered (PrismSpeak, PrismSpeakQueue, PrismSilence, AccessibilityEnabled, LogEvent, IsTraitNavInput, DamageBeep, DamageBeepArmor, AttackWarningTone, CastTone)");
 }
 
 void ResetRefs()

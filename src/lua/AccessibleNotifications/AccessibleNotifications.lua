@@ -99,8 +99,8 @@ end
 function OnDialogChoiceMouseOver(button)
     if not AccessibilityEnabled or not AccessibilityEnabled() then return end
     if not button or not button.choiceSpeech then return end
-    TolkSilence()
-    TolkSpeak(button.choiceSpeech)
+    PrismSilence()
+    PrismSpeak(button.choiceSpeech)
 end
 
 ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, line, parentLine)
@@ -152,7 +152,7 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
                     speech = displayText
                 end
 
-                TolkSpeak(speech)
+                PrismSpeak(speech)
                 _Log("[SUBTITLE] " .. speech)
             end
         end)
@@ -208,7 +208,7 @@ ModUtil.WrapBaseFunction("DisplayTextLine", function(baseFunc, screen, source, l
                 end
                 fullSpeech = fullSpeech .. ct
             end
-            TolkSpeak(string.format(UIStrings.ChooseFmt, fullSpeech))
+            PrismSpeak(string.format(UIStrings.ChooseFmt, fullSpeech))
         end
     end
 
@@ -296,7 +296,7 @@ ModUtil.WrapBaseFunction("PlayVoiceLine", function(baseFunc, line, prevLine, par
                 speech = displayText
             end
 
-            TolkSpeak(speech)
+            PrismSpeak(speech)
             _Log("[VOICE-SUBTITLE] " .. speech)
             _lastSubtitleCue = dialogueId
             _lastSubtitleTime = now
@@ -345,7 +345,7 @@ ModUtil.WrapBaseFunction("DisplayLocationText", function(baseFunc, eventSource, 
             chamberInfo = ", " .. string.format(UIStrings.ChamberFmt, CurrentRun.RunDepthCache)
         end
 
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(locationName .. chamberInfo)
     end
 
@@ -376,8 +376,8 @@ ModUtil.WrapBaseFunction("DamageHero", function(baseFunc, victim, triggerArgs)
     end
 
     local currentHealth = math.floor(CurrentRun.Hero.Health or 0)
-    TolkSilence()
-    TolkSpeak(string.format(UIStrings.HealthFmt, tostring(currentHealth)))
+    PrismSilence()
+    PrismSpeak(string.format(UIStrings.HealthFmt, tostring(currentHealth)))
 
     return result
 end)
@@ -400,8 +400,8 @@ ModUtil.WrapBaseFunction("SacrificeHealth", function(baseFunc, args)
         if CurrentRun and CurrentRun.Hero then
             currentHealth = math.floor(CurrentRun.Hero.Health or 0)
         end
-        TolkSilence()
-        TolkSpeak(string.format(UIStrings.LostHealthFmt, tostring(math.floor(result)), tostring(currentHealth)))
+        PrismSilence()
+        PrismSpeak(string.format(UIStrings.LostHealthFmt, tostring(math.floor(result)), tostring(currentHealth)))
     end
 
     return result
@@ -424,8 +424,8 @@ ModUtil.WrapBaseFunction("OnPlayerHealed", function(baseFunc, args)
             local maxHealth = math.floor(CurrentRun.Hero.MaxHealth or 1)
             -- Only announce significant heals (>= 10 HP or >= 10% max)
             if amount >= 10 or amount >= maxHealth * 0.10 then
-                TolkSilence()
-                TolkSpeak(string.format(UIStrings.HealedFmt, tostring(amount), tostring(currentHealth)))
+                PrismSilence()
+                PrismSpeak(string.format(UIStrings.HealedFmt, tostring(amount), tostring(currentHealth)))
             end
         end
     end
@@ -465,7 +465,7 @@ ModUtil.WrapBaseFunction("CheckLastStand", function(baseFunc, victim, triggerArg
         else
             speech = string.format(UIStrings.DeathDefianceFmt, tostring(remaining))
         end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(speech)
     end
 
@@ -530,7 +530,7 @@ ModUtil.WrapBaseFunction("AddTraitToHero", function(baseFunc, args)
             if args.TraitData and args.TraitData.PropertyChanges and args.TraitData.PropertyChanges[1] then
                 changeVal = args.TraitData.PropertyChanges[1].ChangeValue or 0
             end
-            local queueSpeak = TolkSpeakQueue or TolkSpeak
+            local queueSpeak = PrismSpeakQueue or PrismSpeak
             if changeVal > 0 then
                 local speech = string.format(UIStrings.MaxHealthGainFmt, math.floor(changeVal))
                 if _premiumVintageHealthGain then
@@ -551,7 +551,7 @@ ModUtil.WrapBaseFunction("AddTraitToHero", function(baseFunc, args)
             local speech = string.format(UIStrings.AcquiredFmt, displayName)
             local rarity = args.Rarity and GameTraitRarity(TraitData[traitName] or {}, args.Rarity)
             if rarity then speech = speech .. ", " .. rarity end
-            local queueSpeak = TolkSpeakQueue or TolkSpeak
+            local queueSpeak = PrismSpeakQueue or PrismSpeak
             queueSpeak(speech)
         end
     end
@@ -586,7 +586,7 @@ ModUtil.WrapBaseFunction("EquipKeepsake", function(baseFunc, heroUnit, traitName
         if ok and lvl then
             level = ", " .. string.format(UIStrings.LevelFmt, tostring(lvl))
         end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(string.format(UIStrings.EquippedFmt, displayName) .. level)
     end
 
@@ -671,7 +671,7 @@ ModUtil.WrapBaseFunction("ShowObjectiveSet", function(baseFunc, objectiveSetName
         end
 
         -- Combine with weapon equip speech if available
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         if _lastWeaponEquipSpeech ~= "" then
             queueSpeak(_lastWeaponEquipSpeech .. ", " .. objSpeech)
             _lastWeaponEquipSpeech = ""
@@ -680,7 +680,7 @@ ModUtil.WrapBaseFunction("ShowObjectiveSet", function(baseFunc, objectiveSetName
         end
     elseif _lastWeaponEquipSpeech ~= "" then
         -- No objectives but weapon was equipped — speak weapon alone
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(_lastWeaponEquipSpeech)
         _lastWeaponEquipSpeech = ""
     end
@@ -704,7 +704,7 @@ ModUtil.WrapBaseFunction("DisplayUnlockText", function(baseFunc, args)
         if subtitle then
             speech = (GameTextSentence(speech) == speech and speech .. " " or speech .. ": ") .. subtitle
         end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(speech)
     end
 
@@ -724,7 +724,7 @@ ModUtil.WrapBaseFunction("SurvivalEncounterStartPresentation", function(baseFunc
             timeLimit = eventSource.TimeLimit
         end
         if timeLimit then
-            local queueSpeak = TolkSpeakQueue or TolkSpeak
+            local queueSpeak = PrismSpeakQueue or PrismSpeak
             queueSpeak(string.format(UIStrings.SurviveForFmt, tostring(math.floor(timeLimit))))
         end
     end
@@ -743,7 +743,7 @@ ModUtil.WrapBaseFunction("ChallengeEncounterStartPresentation", function(baseFun
         if eventSource and eventSource.TimeLimit then
             speech = GameTextSentence(speech) .. " " .. string.format(UIStrings.SecondsFmt, math.floor(eventSource.TimeLimit))
         end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(speech)
     end
 
@@ -757,7 +757,7 @@ end)
 -- You must clear the room without taking any damage.
 ModUtil.WrapBaseFunction("PerfectClearEncounterStartPresentation", function(baseFunc, eventSource)
     if AccessibilityEnabled and AccessibilityEnabled() then
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(UIStrings.ErebusChallenge)
     end
 
@@ -771,7 +771,7 @@ end)
 -- You compete to get more kills than him. Winner gets a Centaur Heart.
 ModUtil.WrapBaseFunction("ThanatosEncounterStartPresentation", function(baseFunc, eventSource)
     if AccessibilityEnabled and AccessibilityEnabled() then
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(UIStrings.ThanatosChallenge)
     end
 
@@ -785,7 +785,7 @@ end)
 -- with scrolling/moving boat platforms.
 ModUtil.WrapBaseFunction("WrappingEncounterStartPresentation", function(baseFunc, eventSource)
     if AccessibilityEnabled and AccessibilityEnabled() then
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(UIStrings.MovingPlatforms)
     end
 
@@ -819,7 +819,7 @@ local function BiomeTimerMonitorThread()
     if not AccessibilityEnabled or not AccessibilityEnabled() then return end
     if not CurrentRun or not CurrentRun.BiomeTime then return end
 
-    local queueSpeak = TolkSpeakQueue or TolkSpeak
+    local queueSpeak = PrismSpeakQueue or PrismSpeak
 
     -- Fixed milestone thresholds in seconds (descending order)
     local allMilestones = { 300, 180, 120, 60, 30, 10 }
@@ -877,7 +877,7 @@ ModUtil.WrapBaseFunction("DisplayLocationText", function(baseFunc, eventSource, 
                     end
                     thread(function()
                         wait(1.5)
-                        local queueSpeak = TolkSpeakQueue or TolkSpeak
+                        local queueSpeak = PrismSpeakQueue or PrismSpeak
                         if totalTime and totalTime > 0 then
                             queueSpeak(UIStrings.TightDeadline .. ": " .. FormatTimeRemaining(totalTime))
                         elseif CurrentRun and CurrentRun.BiomeTime and CurrentRun.BiomeTime > 0 then
@@ -898,7 +898,7 @@ end)
 -- Announce when timer expires + health on each damage tick
 ModUtil.WrapBaseFunction("BiomeDamagePresentation", function(baseFunc, damageAmount)
     if AccessibilityEnabled and AccessibilityEnabled() then
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         _biomeTimerActive = false
 
         if not _biomeTimerExpiredAnnounced then
@@ -941,7 +941,7 @@ end)
 -- 16) Resource Pickup Announcements
 -- Wraps AddResource (Darkness, Gemstones, Chthonic Keys, Nectar,
 -- Ambrosia, Titan Blood, Diamonds) and AddMoney (Obols) to
--- announce pickups via TolkSpeak.
+-- announce pickups via PrismSpeak.
 -- Uses a batching system: accumulates all resource gains within
 -- a 0.3s window, then speaks the totals as one string
 -- (e.g. "+15 Darkness, +10 Gemstones" instead of separate calls).
@@ -972,7 +972,7 @@ local function FlushResourceBatch()
             if i > 1 then speech = speech .. ", " end
             speech = speech .. part
         end
-        local queueSpeak = TolkSpeakQueue or TolkSpeak
+        local queueSpeak = PrismSpeakQueue or PrismSpeak
         queueSpeak(speech)
     end
 end
@@ -1040,7 +1040,7 @@ ModUtil.WrapBaseFunction("EasyModeEnabledPresentation", function(baseFunc)
     if not AccessibilityEnabled or not AccessibilityEnabled() then
         return result
     end
-    local queueSpeak = TolkSpeakQueue or TolkSpeak
+    local queueSpeak = PrismSpeakQueue or PrismSpeak
     queueSpeak(GameTextName("GodMode") .. ". " .. GameTextName("EasyModeEnabled", { Resistance = DamageResistance() }))
     return result
 end)
@@ -1050,7 +1050,7 @@ ModUtil.WrapBaseFunction("EasyModeDisabledPresentation", function(baseFunc)
     if not AccessibilityEnabled or not AccessibilityEnabled() then
         return result
     end
-    local queueSpeak = TolkSpeakQueue or TolkSpeak
+    local queueSpeak = PrismSpeakQueue or PrismSpeak
     queueSpeak(GameTextName("GodMode") .. ". " .. GameTextName("EasyModeDisabled", { Resistance = DamageResistance() }))
     return result
 end)

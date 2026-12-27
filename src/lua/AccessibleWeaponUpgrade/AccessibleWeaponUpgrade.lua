@@ -96,8 +96,8 @@ OnMouseOver{ "BoonSlot1_WeaponSelect BoonSlot2_WeaponSelect BoonSlot3_WeaponSele
 
         local speech = BuildAspectSpeech(weaponName, itemIndex)
         if speech ~= "" then
-            TolkSilence()
-            TolkSpeak(speech)
+            PrismSilence()
+            PrismSpeak(speech)
         end
     end
 }
@@ -142,8 +142,8 @@ OnMouseOver{ "WeaponLevelUpArrowRight WeaponUnlockRight",
             speech = speech .. ", " .. UIStrings.CannotAfford
         end
 
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 }
 
@@ -161,8 +161,8 @@ ModUtil.WrapBaseFunction("ShowWeaponUpgradeScreen", function(baseFunc, args)
         if GameState and GameState.Resources and GameState.Resources.SuperLockKeys then
             titanBlood = GameState.Resources.SuperLockKeys
         end
-        TolkSilence()
-        TolkSpeak(string.format(UIStrings.WeaponAspectsOpenFmt, displayName, titanBlood))
+        PrismSilence()
+        PrismSpeak(string.format(UIStrings.WeaponAspectsOpenFmt, displayName, titanBlood))
     end
 
     baseFunc(args)
@@ -185,8 +185,8 @@ ModUtil.WrapBaseFunction("HandleUpgradeWeaponUpgradeSelection", function(baseFun
     wait(0.1)
     local speech = BuildAspectSpeech(weaponName, itemIndex)
     if speech ~= "" then
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 end)
 
@@ -207,7 +207,7 @@ ModUtil.WrapBaseFunction("HandleWeaponUpgradeSelection", function(baseFunc, scre
     local nowEquipped = GetEquippedWeaponTraitIndex and GetEquippedWeaponTraitIndex(weaponName)
     if nowEquipped ~= prevEquipped and nowEquipped == itemIndex then
         local aspectName = AspectName(weaponName, itemIndex)
-        TolkSilence()
-        TolkSpeak(string.format(UIStrings.EquippedFmt, aspectName))
+        PrismSilence()
+        PrismSpeak(string.format(UIStrings.EquippedFmt, aspectName))
     end
 end)

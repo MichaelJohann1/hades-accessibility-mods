@@ -173,8 +173,8 @@ local function SpeakFromButton(button)
     end
     local speech = BuildUpgradeSpeech(button.Data, button.ResourceName, button.HandleType)
     if speech then
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 end
 
@@ -188,8 +188,8 @@ local function SpeakFromTooltipId(compId)
     local resourceName = screen and screen.ResourceName or nil
     local speech = BuildUpgradeSpeech(upgradeData, resourceName, nil)
     if speech then
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 end
 
@@ -310,8 +310,8 @@ OnMouseOver{ "ExchangeMetaupgrade",
             return
         end
         local speech = string.format(UIStrings.SwitchToFmt, GameTextName(altName) or altName) .. TalentDetails(altName)
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 }
 
@@ -321,8 +321,8 @@ local function SpeakKeyCost(id, cost)
     if not HasResource("LockKeys", cost) then
         speech = speech .. ", " .. UIStrings.CannotAfford
     end
-    TolkSilence()
-    TolkSpeak(speech .. ". " .. (GameTextDescription(id) or ""))
+    PrismSilence()
+    PrismSpeak(speech .. ". " .. (GameTextDescription(id) or ""))
 end
 
 -- OnMouseOver for the Mirror refund/reset button (costs 1 Chthonic Key to reset all upgrades)
@@ -404,8 +404,8 @@ OnMouseOver{ "ShrineUpgradeMenuConfirm",
                 speech = UIStrings.HeatTooHigh
             end
         end
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
 }
 
@@ -415,8 +415,8 @@ OnMouseOver{ "ShrineUpgradeMenuInfo",
         if not AccessibilityEnabled or not AccessibilityEnabled() then
             return
         end
-        TolkSilence()
-        TolkSpeak(GameTextName("ShrineMenu_Info"))
+        PrismSilence()
+        PrismSpeak(GameTextName("ShrineMenu_Info"))
     end
 }
 
@@ -425,8 +425,8 @@ OnMouseOver{ "ShrineUpgradeMenuInfo",
 ModUtil.WrapBaseFunction("ShowShrineInfo", function(baseFunc, screen, button)
     if AccessibilityEnabled and AccessibilityEnabled() then
         local id = GameState.Flags.HardMode and "ShrineIntro_HardMode" or "ShrineIntro_ReturningPlayers"
-        TolkSilence()
-        TolkSpeak((GameTextName(id) or "") .. ". " .. (GameTextDescription(id) or ""))
+        PrismSilence()
+        PrismSpeak((GameTextName(id) or "") .. ". " .. (GameTextDescription(id) or ""))
     end
     baseFunc(screen, button)
 end)
@@ -496,8 +496,8 @@ ModUtil.WrapBaseFunction("HandleMetaUpgradeInput", function(baseFunc, screen, bu
     local handleType = button.HandleType or nil
     local speech = BuildUpgradeSpeech(upgradeData, resourceName, handleType)
     if speech then
-        TolkSilence()
-        TolkSpeak(speech)
+        PrismSilence()
+        PrismSpeak(speech)
     end
     -- Suppress the OnMouseOver that fires when UpdateButtonStates recreates buttons
     suppressMirrorHoverCount = 1
@@ -527,8 +527,8 @@ ModUtil.WrapBaseFunction("SwapMetaupgrade", function(baseFunc, screen, button)
 
     local speech = string.format(UIStrings.SwitchedToFmt, GameTextName(newName) or newName) .. TalentDetails(newName)
 
-    TolkSilence()
-    TolkSpeak(speech)
+    PrismSilence()
+    PrismSpeak(speech)
 end)
 
 -- Speak when the MetaUpgrade (Mirror of Night) screen opens
@@ -565,8 +565,8 @@ ModUtil.WrapBaseFunction("OpenMetaUpgradeMenu", function(baseFunc, args)
             end
         end
 
-        TolkSilence()
-        TolkSpeak(openSpeech)
+        PrismSilence()
+        PrismSpeak(openSpeech)
         suppressMirrorHoverCount = 1
     end
     baseFunc(args)

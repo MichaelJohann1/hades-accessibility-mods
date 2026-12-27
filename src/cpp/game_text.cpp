@@ -1,8 +1,10 @@
 #include "game_text.h"
 #include "subtitle_files.h"
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <set>
 
 namespace {
 
@@ -69,11 +71,23 @@ void ReadFile(const std::wstring& path, Entries& out)
 Entries ReadLanguage(const std::wstring& dir, const std::string& lang)
 {
     Entries out;
+    std::error_code ec;
+    std::set<std::wstring> read = { L"MacroText.sjson" };
     const std::wstring code(lang.begin(), lang.end());
     const std::wstring base = dir + L"\\" + code + L"\\";
-    for (const wchar_t* file : { L"HelpText.", L"MiscText.", L"MacroText.", L"CodexText.", L"LaunchText." })
+    for (const wchar_t* file : { L"HelpText.", L"MiscText.", L"MacroText.", L"CodexText.", L"LaunchText." }) {
+        read.insert(file + code + L".sjson");
         ReadFile(base + file + code + L".sjson", out);
+    }
     if (lang == "en") ReadFile(base + L"MacroText.sjson", out);
+
+    // Other mods can add text files of their own, which the game reads too. The files that
+    // start with _ hold the voice lines, and are large.
+    for (const auto& file : std::filesystem::directory_iterator(base, ec)) {
+        const std::wstring name = file.path().filename().wstring();
+        if (file.path().extension() != L".sjson" || name[0] == L'_' || name.starts_with(L"PatchNotes.")) continue;
+        if (!read.contains(name)) ReadFile(file.path().wstring(), out);
+    }
     return out;
 }
 
