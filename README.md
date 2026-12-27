@@ -208,7 +208,7 @@ The full source code for this project is available on [GitHub](https://github.co
 
 ### Prerequisites
 
-- Visual Studio 2022 (Community edition or higher) with the **C++ Desktop Development** workload, or Visual Studio Build Tools with MSVC v143
+- Visual Studio 2022 (Community edition or higher) with the **C++ Desktop Development** workload, or Visual Studio Build Tools with MSVC v143. Also select the **C++ ATL for v143 build tools** component, which the Prism library needs
 - Python 3.10+
 - Windows 10/11 x64
 

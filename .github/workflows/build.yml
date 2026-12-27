@@ -2,7 +2,7 @@ name: Build
 on: [push, pull_request]
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022  # has the C++ ATL library for v143, which Prism needs
     steps:
       - uses: actions/checkout@v4
       - uses: microsoft/setup-msbuild@v2
